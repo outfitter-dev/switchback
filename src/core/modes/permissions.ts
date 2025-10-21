@@ -1,75 +1,13 @@
-import type { AdapterCapabilities, AdapterSummary } from '../../adapters/types';
-
-export type ModeId = 'read' | 'ask' | 'plan' | 'apply' | 'research';
-
-type CapabilityKey = keyof AdapterCapabilities;
-
-export interface ModeDefinition {
-  requires?: Partial<Record<CapabilityKey, boolean>>;
-  forbids?: Partial<Record<CapabilityKey, boolean>>;
-}
-
-export interface ModeEnforcementOptions {
-  override?: Partial<Record<ModeId, ModeDefinition>>;
-}
-
-export interface ModeViolation {
-  capability: CapabilityKey;
-  expected: boolean;
-  actual: boolean;
-  type: 'missing' | 'forbidden';
-}
-
-export class ModeViolationError extends Error {
-  constructor(
-    public readonly mode: ModeId,
-    public readonly adapter: AdapterSummary,
-    public readonly violations: ModeViolation[]
-  ) {
-    const parts = violations
-      .map((violation) => `${violation.capability} (${violation.type})`)
-      .join(', ');
-    super(`Adapter ${adapter.id} cannot run in mode "${mode}": ${parts}`);
-  }
-}
-
-export interface ModeEnforcementResult {
-  adapter: AdapterSummary;
-  mode: ModeId;
-  capabilities: AdapterCapabilities;
-}
-
-const MODE_DEFINITIONS: Record<ModeId, ModeDefinition> = {
-  read: {
-    requires: {
-      read: true,
-    },
-  },
-  ask: {
-    requires: {
-      read: true,
-    },
-  },
-  plan: {
-    requires: {
-      read: true,
-      execute: true,
-    },
-  },
-  apply: {
-    requires: {
-      execute: true,
-      write: true,
-    },
-  },
-  research: {
-    requires: {
-      execute: true,
-      write: true,
-      network: true,
-    },
-  },
-};
+import type { AdapterSummary } from '../../adapters/types';
+import { MODE_DEFINITIONS } from './definitions';
+import type {
+  ModeEnforcementOptions,
+  ModeEnforcementResult,
+  ModeDefinition,
+  ModeId,
+  ModeViolation,
+} from './types';
+import { ModeViolationError } from './types';
 
 function mergeDefinitions(base: ModeDefinition, override?: ModeDefinition): ModeDefinition {
   if (!override) return base;
@@ -86,7 +24,7 @@ function evaluateDefinition(adapter: AdapterSummary, definition: ModeDefinition)
   if (definition.requires) {
     for (const [capability, expected] of Object.entries(definition.requires)) {
       if (expected === undefined) continue;
-      const key = capability as CapabilityKey;
+      const key = capability as keyof typeof capabilities;
       const actual = capabilities[key];
       if (expected === true && actual !== true) {
         violations.push({
@@ -110,7 +48,7 @@ function evaluateDefinition(adapter: AdapterSummary, definition: ModeDefinition)
   if (definition.forbids) {
     for (const [capability, forbidden] of Object.entries(definition.forbids)) {
       if (forbidden === undefined) continue;
-      const key = capability as CapabilityKey;
+      const key = capability as keyof typeof capabilities;
       const actual = capabilities[key];
       if (forbidden === true && actual === true) {
         violations.push({
@@ -160,3 +98,12 @@ export function getModeDefinition(
 ): ModeDefinition {
   return mergeDefinitions(MODE_DEFINITIONS[mode], options.override?.[mode]);
 }
+
+export type {
+  ModeId,
+  ModeDefinition,
+  ModeEnforcementOptions,
+  ModeEnforcementResult,
+  ModeViolation,
+} from './types';
+export { ModeViolationError } from './types';
