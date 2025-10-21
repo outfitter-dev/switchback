@@ -10,6 +10,11 @@ export type AdapterCapabilities = {
   network: boolean;
 };
 
+export type AdapterOutputSchema = {
+  schemaVersion: string;
+  fields: string[];
+};
+
 export type AdapterSummary = {
   id: AdapterId;
   name: string;
@@ -17,6 +22,9 @@ export type AdapterSummary = {
   version: string;
   capabilities: AdapterCapabilities;
   supportedIntents: IntentId[];
+  schemaVersion: string;
+  outputSchemas: Record<IntentId, AdapterOutputSchema | undefined>;
+  flags: Record<string, string | undefined>;
   detectedAt: number;
 };
 
@@ -27,6 +35,7 @@ export type AdapterSpec = {
   versionPattern: RegExp;
   defaultCapabilities: AdapterCapabilities;
   supportedIntents: IntentId[];
+  defaultSchemaVersion: string;
 };
 
 export type CommandResult = {

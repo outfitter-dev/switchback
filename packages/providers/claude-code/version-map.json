@@ -1,0 +1,10 @@
+{
+  "schemaVersions": {
+    "1.0.0": {
+      "description": "Initial review schema",
+      "toolVersions": ["2.1.4", "2.1.5", "2.1.6"],
+      "introduced": "2.1.4",
+      "specVersion": "2.1.5"
+    }
+  }
+}

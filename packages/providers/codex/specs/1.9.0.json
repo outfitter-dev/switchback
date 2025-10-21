@@ -1,0 +1,29 @@
+{
+  "toolVersion": "1.9.0",
+  "schemaVersion": "1.0.0",
+  "capabilities": {
+    "jsonOutput": true,
+    "streaming": false,
+    "stdin": false,
+    "session": true,
+    "network": true
+  },
+  "flags": {
+    "mode": "--mode",
+    "format": "--format"
+  },
+  "outputSchemas": {
+    "review": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "findings", "files"]
+    },
+    "refactor": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "changes", "diff"]
+    },
+    "fix": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "diff", "validation"]
+    }
+  }
+}

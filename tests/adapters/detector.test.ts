@@ -61,11 +61,15 @@ describe("adapter detection", () => {
 
     const claude = adapters.find((adapter) => adapter.id === "claude-code");
     expect(claude?.version).toBe("2.1.5");
+    expect(claude?.schemaVersion).toBe("1.0.0");
     expect(claude?.capabilities.jsonOutput).toBe(true);
+    expect(claude?.flags.permissionMode).toBe("--permission-mode");
+    expect(claude?.outputSchemas.review?.fields).toContain("findings");
 
     const codex = adapters.find((adapter) => adapter.id === "codex");
     expect(codex?.version).toBe("1.9.0");
-    expect(codex?.capabilities.session).toBe(true);
+    expect(codex?.capabilities.network).toBe(true); // overridden by provider spec
+    expect(codex?.outputSchemas.fix?.schemaVersion).toBe("1.0.0");
   });
 
   it("omits adapters whose binaries are unavailable", async () => {
@@ -92,6 +96,7 @@ describe("adapter detection", () => {
     await resetAdapterCache();
     const summary = await getAdapter("claude-code", { probe });
     expect(summary?.supportedIntents).toContain("review");
+    expect(summary?.flags.project).toBe("--project");
   });
 
   it("returns null when adapter is not available", async () => {

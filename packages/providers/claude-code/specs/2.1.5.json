@@ -1,0 +1,26 @@
+{
+  "toolVersion": "2.1.5",
+  "schemaVersion": "1.0.0",
+  "capabilities": {
+    "jsonOutput": true,
+    "streaming": true,
+    "stdin": true,
+    "session": false,
+    "network": false
+  },
+  "flags": {
+    "permissionMode": "--permission-mode",
+    "outputFormat": "--output-format",
+    "project": "--project"
+  },
+  "outputSchemas": {
+    "review": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "findings", "files", "suggestedCommits"]
+    },
+    "question": {
+      "schemaVersion": "1.0.0",
+      "fields": ["answer", "citations"]
+    }
+  }
+}

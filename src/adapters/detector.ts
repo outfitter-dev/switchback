@@ -1,11 +1,14 @@
 import { z } from "zod";
 
 import { listIntentIds } from "../core/intents/schema";
+import type { IntentId } from "../core/intents/schema";
 
 import { defaultSystemProbe } from "./probe";
+import { applySpecToSummary, loadAdapterSpec } from "./spec-loader";
 import type {
   AdapterCapabilities,
   AdapterId,
+  AdapterOutputSchema,
   AdapterSpec,
   AdapterSummary,
   DetectionOptions,
@@ -26,6 +29,7 @@ const adapterSpecs: AdapterSpec[] = [
       network: false,
     },
     supportedIntents: ["review", "question", "analyze"],
+    defaultSchemaVersion: "1.0.0",
   },
   {
     id: "codex",
@@ -40,6 +44,7 @@ const adapterSpecs: AdapterSpec[] = [
       network: false,
     },
     supportedIntents: ["review", "refactor", "fix"],
+    defaultSchemaVersion: "1.0.0",
   },
   {
     id: "gemini",
@@ -54,6 +59,7 @@ const adapterSpecs: AdapterSpec[] = [
       network: true,
     },
     supportedIntents: ["review", "question", "analyze"],
+    defaultSchemaVersion: "1.0.0",
   },
   {
     id: "factory-droid",
@@ -68,6 +74,7 @@ const adapterSpecs: AdapterSpec[] = [
       network: true,
     },
     supportedIntents: listIntentIds(),
+    defaultSchemaVersion: '1.0.0',
   },
 ];
 
@@ -118,15 +125,29 @@ async function detectAdapter(
 
   const detectedAt = Date.now();
 
-  return {
+  const outputSchemas = Object.fromEntries(
+    listIntentIds().map((intent) => [intent, undefined])
+  ) as Record<IntentId, AdapterOutputSchema | undefined>;
+
+  const baseSummary: AdapterSummary = {
     id: spec.id,
     name: spec.name,
     binary: binaryPath,
     version: fallbackVersion,
     capabilities: sanitizeCapabilities(spec.defaultCapabilities),
     supportedIntents: spec.supportedIntents,
+    schemaVersion: spec.defaultSchemaVersion,
+    outputSchemas: outputSchemas,
+    flags: {},
     detectedAt,
   } satisfies AdapterSummary;
+
+  const providerSpec = await loadAdapterSpec(spec.id, fallbackVersion);
+  if (providerSpec) {
+    return applySpecToSummary(baseSummary, providerSpec);
+  }
+
+  return baseSummary;
 }
 
 export async function detectAdapters(
