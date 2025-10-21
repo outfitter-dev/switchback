@@ -1,0 +1,155 @@
+import { z } from 'zod';
+
+import { listIntentIds } from '../core/intents';
+
+import { defaultSystemProbe } from './probe';
+import type {
+  AdapterId,
+  AdapterSpec,
+  AdapterSummary,
+  AdapterCapabilities,
+  DetectionOptions,
+  SystemProbe,
+} from './types';
+
+const adapterSpecs: AdapterSpec[] = [
+  {
+    id: 'claude-code',
+    name: 'Claude Code',
+    binary: 'claude-code',
+    versionPattern: /claude-code\s+(?<version>[\d.]+)/i,
+    defaultCapabilities: {
+      jsonOutput: true,
+      streaming: true,
+      stdin: true,
+      session: false,
+      network: false,
+    },
+    supportedIntents: ['review', 'question', 'analyze'],
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    binary: 'codex',
+    versionPattern: /codex\s+(?<version>[\d.]+)/i,
+    defaultCapabilities: {
+      jsonOutput: true,
+      streaming: false,
+      stdin: false,
+      session: true,
+      network: false,
+    },
+    supportedIntents: ['review', 'refactor', 'fix'],
+  },
+  {
+    id: 'gemini',
+    name: 'Gemini',
+    binary: 'gemini',
+    versionPattern: /gemini\s+(?<version>[\d.]+)/i,
+    defaultCapabilities: {
+      jsonOutput: true,
+      streaming: true,
+      stdin: false,
+      session: true,
+      network: true,
+    },
+    supportedIntents: ['review', 'question', 'analyze'],
+  },
+  {
+    id: 'factory-droid',
+    name: 'Factory Droid',
+    binary: 'droid',
+    versionPattern: /droid\s+(?<version>[\d.]+)/i,
+    defaultCapabilities: {
+      jsonOutput: false,
+      streaming: false,
+      stdin: true,
+      session: false,
+      network: true,
+    },
+    supportedIntents: listIntentIds(),
+  },
+];
+
+function parseVersion(output: string, pattern: RegExp): string | null {
+  const match = output.match(pattern);
+  if (!match || !match.groups) return null;
+  const { version } = match.groups as { version?: string };
+  return version ?? null;
+}
+
+const capabilitySchema = z.object({
+  jsonOutput: z.boolean(),
+  streaming: z.boolean(),
+  stdin: z.boolean(),
+  session: z.boolean(),
+  network: z.boolean(),
+});
+
+function sanitizeCapabilities(candidate: AdapterCapabilities): AdapterCapabilities {
+  const result = capabilitySchema.safeParse(candidate);
+  if (!result.success) {
+    throw new Error(`Invalid capability configuration: ${result.error.message}`);
+  }
+  return result.data;
+}
+
+async function detectAdapter(
+  spec: AdapterSpec,
+  probe: SystemProbe
+): Promise<AdapterSummary | null> {
+  const binaryPath = await probe.which(spec.binary);
+  if (!binaryPath) return null;
+
+  const versionResult = await probe.run([spec.binary, '--version']);
+  const version =
+    versionResult.exitCode === 0 ? parseVersion(versionResult.stdout, spec.versionPattern) : null;
+  const fallbackVersion = version ?? 'unknown';
+
+  const detectedAt = Date.now();
+
+  return {
+    id: spec.id,
+    name: spec.name,
+    binary: binaryPath,
+    version: fallbackVersion,
+    capabilities: sanitizeCapabilities(spec.defaultCapabilities),
+    supportedIntents: spec.supportedIntents,
+    detectedAt,
+  } satisfies AdapterSummary;
+}
+
+export async function detectAdapters(options: DetectionOptions = {}): Promise<AdapterSummary[]> {
+  const probe = options.probe ?? defaultSystemProbe;
+  const summaries: AdapterSummary[] = [];
+
+  for (const spec of adapterSpecs) {
+    const summary = await detectAdapter(spec, probe);
+    if (summary) summaries.push(summary);
+  }
+
+  return summaries;
+}
+
+let cachedAdapters: AdapterSummary[] | null = null;
+
+export async function listAdapters(options: DetectionOptions = {}): Promise<AdapterSummary[]> {
+  if (!cachedAdapters) {
+    cachedAdapters = await detectAdapters(options);
+  }
+  return cachedAdapters;
+}
+
+export async function getAdapter(
+  id: AdapterId,
+  options: DetectionOptions = {}
+): Promise<AdapterSummary | null> {
+  const adapters = await listAdapters(options);
+  return adapters.find((adapter) => adapter.id === id) ?? null;
+}
+
+export function resetAdapterCache(): void {
+  cachedAdapters = null;
+}
+
+export { adapterSpecs };

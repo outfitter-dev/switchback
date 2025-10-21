@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { listIntentIds } from '../../src/core/intents';
+import {
+  adapterSpecs,
+  detectAdapters,
+  getAdapter,
+  listAdapters,
+  resetAdapterCache,
+} from '../../src/adapters/detector';
+import type { AdapterId, SystemProbe } from '../../src/adapters/types';
+
+const detectedBinaries = new Map<AdapterId, string>([
+  ['claude-code', '/usr/local/bin/claude-code'],
+  ['codex', '/usr/local/bin/codex'],
+]);
+
+const runResponses = new Map<string, { exitCode: number; stdout: string; stderr: string }>([
+  ['claude-code --version', { exitCode: 0, stdout: 'claude-code 2.1.5', stderr: '' }],
+  ['codex --version', { exitCode: 0, stdout: 'codex 1.9.0', stderr: '' }],
+]);
+
+const probe: SystemProbe = {
+  async which(command: string) {
+    for (const spec of adapterSpecs) {
+      if (spec.binary === command && detectedBinaries.has(spec.id)) {
+        return detectedBinaries.get(spec.id) ?? null;
+      }
+    }
+    return null;
+  },
+  async run(command: string[]) {
+    const key = `${command.join(' ')}`;
+    const response = runResponses.get(key);
+    if (!response) {
+      return { exitCode: 127, stdout: '', stderr: 'command not found' };
+    }
+    return response;
+  },
+};
+
+afterEach(() => {
+  resetAdapterCache();
+  vi.restoreAllMocks();
+});
+
+describe('adapter detection', () => {
+  it('detects available adapters and parses versions', async () => {
+    const adapters = await detectAdapters({ probe });
+
+    expect(adapters).toHaveLength(2);
+
+    const claude = adapters.find((adapter) => adapter.id === 'claude-code');
+    expect(claude?.version).toBe('2.1.5');
+    expect(claude?.capabilities.jsonOutput).toBe(true);
+
+    const codex = adapters.find((adapter) => adapter.id === 'codex');
+    expect(codex?.version).toBe('1.9.0');
+    expect(codex?.capabilities.session).toBe(true);
+  });
+
+  it('omits adapters whose binaries are unavailable', async () => {
+    detectedBinaries.delete('codex');
+
+    const adapters = await detectAdapters({ probe });
+    expect(adapters).toHaveLength(1);
+    expect(adapters[0]?.id).toBe('claude-code');
+
+    // restore for other tests
+    detectedBinaries.set('codex', '/usr/local/bin/codex');
+  });
+
+  it('serves cached adapter results', async () => {
+    const spy = vi.spyOn(probe, 'which');
+
+    await listAdapters({ probe });
+    await listAdapters({ probe });
+
+    expect(spy).toHaveBeenCalledTimes(adapterSpecs.length);
+  });
+
+  it('fetches a specific adapter summary', async () => {
+    await resetAdapterCache();
+    const summary = await getAdapter('claude-code', { probe });
+    expect(summary?.supportedIntents).toContain('review');
+  });
+
+  it('returns null when adapter is not available', async () => {
+    await resetAdapterCache();
+    const summary = await getAdapter('gemini', { probe });
+    expect(summary).toBeNull();
+  });
+
+  it('ensures factory droid advertises all intents', () => {
+    const spec = adapterSpecs.find((entry) => entry.id === 'factory-droid');
+    expect(spec?.supportedIntents).toEqual(listIntentIds());
+  });
+});
