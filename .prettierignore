@@ -1,0 +1,15 @@
+# Generated & vendor directories
+dist
+coverage
+node_modules
+
+# Logs & caches
+*.log
+*.lockb
+.DS_Store
+
+# Tooling artifacts
+.lefthook
+.agents/logs
+tsconfig.json
+tsconfig.*.json
