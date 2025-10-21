@@ -6,7 +6,12 @@
     "streaming": true,
     "stdin": false,
     "session": true,
-    "network": true
+    "network": true,
+    "read": true,
+    "grep": true,
+    "execute": false,
+    "write": false,
+    "git": false
   },
   "flags": {
     "permissionMode": "--mode",

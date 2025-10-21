@@ -23,6 +23,11 @@ const CapabilitySchema = z.object({
   stdin: z.boolean(),
   session: z.boolean(),
   network: z.boolean(),
+  read: z.boolean(),
+  grep: z.boolean(),
+  execute: z.boolean(),
+  write: z.boolean(),
+  git: z.boolean(),
 });
 
 const OutputSchemaSpec = z.object({
@@ -152,6 +157,11 @@ export function mergeCapabilities(
     stdin: spec.capabilities.stdin ?? fallback.stdin,
     session: spec.capabilities.session ?? fallback.session,
     network: spec.capabilities.network ?? fallback.network,
+    read: spec.capabilities.read ?? fallback.read,
+    grep: spec.capabilities.grep ?? fallback.grep,
+    execute: spec.capabilities.execute ?? fallback.execute,
+    write: spec.capabilities.write ?? fallback.write,
+    git: spec.capabilities.git ?? fallback.git,
   } satisfies AdapterCapabilities;
 }
 

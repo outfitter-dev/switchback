@@ -14,6 +14,11 @@ export type AdapterCapabilities = {
   stdin: boolean;
   session: boolean;
   network: boolean;
+  read: boolean;
+  grep: boolean;
+  execute: boolean;
+  write: boolean;
+  git: boolean;
 };
 
 export type AdapterOutputSchema = {

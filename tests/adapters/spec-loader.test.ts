@@ -38,6 +38,7 @@ describe("provider spec loader", () => {
       codexAdapter.defaultCapabilities
     );
     expect(merged.network).toBe(true);
+    expect(merged.execute).toBe(true);
   });
 
   it("applies spec data to adapter summary", async () => {
@@ -57,6 +58,11 @@ describe("provider spec loader", () => {
         stdin: false,
         session: false,
         network: false,
+        read: true,
+        grep: true,
+        execute: false,
+        write: false,
+        git: false,
       },
       supportedIntents: ["review"],
       schemaVersion: "0.0.0",
