@@ -1,0 +1,10 @@
+{
+  "schemaVersions": {
+    "1.0.0": {
+      "description": "Initial Gemini schema",
+      "toolVersions": ["0.6.0", "0.7.0"],
+      "introduced": "0.6.0",
+      "specVersion": "0.7.0"
+    }
+  }
+}

@@ -74,7 +74,37 @@ const adapterSpecs: AdapterSpec[] = [
       network: true,
     },
     supportedIntents: listIntentIds(),
-    defaultSchemaVersion: '1.0.0',
+    defaultSchemaVersion: "1.0.0",
+  },
+  {
+    id: "opencode",
+    name: "OpenCode",
+    binary: "opencode",
+    versionPattern: /opencode\s+(?<version>[\d.]+)/i,
+    defaultCapabilities: {
+      jsonOutput: true,
+      streaming: true,
+      stdin: true,
+      session: true,
+      network: true,
+    },
+    supportedIntents: ["review", "refactor", "question", "analyze"],
+    defaultSchemaVersion: "1.0.0",
+  },
+  {
+    id: "amp",
+    name: "Amp",
+    binary: "amp",
+    versionPattern: /(?<version>[\d.\-]+)(?=\s|$)/i,
+    defaultCapabilities: {
+      jsonOutput: true,
+      streaming: true,
+      stdin: true,
+      session: false,
+      network: true,
+    },
+    supportedIntents: listIntentIds(),
+    defaultSchemaVersion: "1.0.0",
   },
 ];
 

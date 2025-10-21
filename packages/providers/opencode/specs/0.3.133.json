@@ -1,0 +1,34 @@
+{
+  "toolVersion": "0.3.133",
+  "schemaVersion": "1.0.0",
+  "capabilities": {
+    "jsonOutput": true,
+    "streaming": true,
+    "stdin": true,
+    "session": true,
+    "network": true
+  },
+  "flags": {
+    "permissionMode": "--mode",
+    "outputFormat": "--format",
+    "workspace": "--workspace"
+  },
+  "outputSchemas": {
+    "review": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "findings", "files"]
+    },
+    "refactor": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "changes", "diff"]
+    },
+    "question": {
+      "schemaVersion": "1.0.0",
+      "fields": ["answer", "citations"]
+    },
+    "analyze": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "metrics", "details"]
+    }
+  }
+}

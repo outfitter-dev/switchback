@@ -1,0 +1,10 @@
+{
+  "schemaVersions": {
+    "1.0.0": {
+      "description": "OpenCode base schema",
+      "toolVersions": ["0.3.120", "0.3.133"],
+      "introduced": "0.3.120",
+      "specVersion": "0.3.133"
+    }
+  }
+}

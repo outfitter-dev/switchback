@@ -1,6 +1,12 @@
 import type { IntentId } from "../core/intents/schema";
 
-export type AdapterId = "claude-code" | "codex" | "gemini" | "factory-droid";
+export type AdapterId =
+  | "claude-code"
+  | "codex"
+  | "gemini"
+  | "factory-droid"
+  | "opencode"
+  | "amp";
 
 export type AdapterCapabilities = {
   jsonOutput: boolean;

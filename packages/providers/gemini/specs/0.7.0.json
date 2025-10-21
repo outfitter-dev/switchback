@@ -1,0 +1,30 @@
+{
+  "toolVersion": "0.7.0",
+  "schemaVersion": "1.0.0",
+  "capabilities": {
+    "jsonOutput": true,
+    "streaming": true,
+    "stdin": false,
+    "session": true,
+    "network": true
+  },
+  "flags": {
+    "permissionMode": "--mode",
+    "outputFormat": "--format",
+    "workspace": "--workspace"
+  },
+  "outputSchemas": {
+    "review": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "findings", "files", "suggestedCommits"]
+    },
+    "question": {
+      "schemaVersion": "1.0.0",
+      "fields": ["answer", "citations"]
+    },
+    "analyze": {
+      "schemaVersion": "1.0.0",
+      "fields": ["summary", "metrics", "details"]
+    }
+  }
+}

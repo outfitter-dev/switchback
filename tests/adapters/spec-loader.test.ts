@@ -11,6 +11,7 @@ import type { AdapterSummary } from '../../src/adapters/types';
 
 const claudeSpecPromise = loadAdapterSpec('claude-code', '2.1.5');
 const codexSpecPromise = loadAdapterSpec('codex', '1.9.0');
+const ampSpecPromise = loadAdapterSpec('amp', '0.0.1757275274-gd82eac');
 
 describe('provider spec loader', () => {
   it('loads spec directly when version matches', async () => {
@@ -66,5 +67,11 @@ describe('provider spec loader', () => {
     expect(merged.schemaVersion).toBe('1.0.0');
     expect(merged.capabilities.jsonOutput).toBe(true);
     expect(merged.outputSchemas.review?.fields).toContain('findings');
+  });
+
+  it('loads amp spec data for current version', async () => {
+    const spec = await ampSpecPromise;
+    expect(spec?.capabilities.network).toBe(true);
+    expect(spec?.outputSchemas.fix?.fields).toContain('validation');
   });
 });

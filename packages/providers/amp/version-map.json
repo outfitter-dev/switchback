@@ -1,0 +1,10 @@
+{
+  "schemaVersions": {
+    "1.0.0": {
+      "description": "Amp unified schema",
+      "toolVersions": ["0.0.1700000000", "0.0.1757275274-gd82eac"],
+      "introduced": "0.0.1700000000",
+      "specVersion": "0.0.1757275274-gd82eac"
+    }
+  }
+}
