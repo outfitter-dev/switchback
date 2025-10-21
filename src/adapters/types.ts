@@ -1,4 +1,5 @@
 import type { IntentId } from "../core/intents/schema";
+import type { EventTimeline } from "../observability/events";
 
 export type AdapterId =
   | "claude-code"
@@ -62,4 +63,5 @@ export type SystemProbe = {
 
 export type DetectionOptions = {
   probe?: SystemProbe;
+  timeline?: EventTimeline;
 };

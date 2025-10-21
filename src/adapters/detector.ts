@@ -173,10 +173,24 @@ function sanitizeCapabilities(
 
 async function detectAdapter(
   spec: AdapterSpec,
-  probe: SystemProbe
+  probe: SystemProbe,
+  timeline?: DetectionOptions["timeline"]
 ): Promise<AdapterSummary | null> {
+  if (timeline) {
+    await timeline.emit({
+      type: "adapterStarted",
+      adapterId: spec.id,
+    });
+  }
   const binaryPath = await probe.which(spec.binary);
   if (!binaryPath) {
+    if (timeline) {
+      await timeline.emit({
+        type: "adapterCompleted",
+        adapterId: spec.id,
+        success: false,
+      });
+    }
     return null;
   }
 
@@ -207,24 +221,47 @@ async function detectAdapter(
   } satisfies AdapterSummary;
 
   const providerSpec = await loadAdapterSpec(spec.id, fallbackVersion);
-  if (providerSpec) {
-    return applySpecToSummary(baseSummary, providerSpec);
+  const summary = providerSpec ? applySpecToSummary(baseSummary, providerSpec) : baseSummary;
+
+  if (timeline) {
+    await timeline.emit({
+      type: 'adapterCompleted',
+      adapterId: summary.id,
+      intent: undefined,
+      success: true,
+    });
   }
 
-  return baseSummary;
+  return summary;
 }
 
 export async function detectAdapters(
   options: DetectionOptions = {}
 ): Promise<AdapterSummary[]> {
   const probe = options.probe ?? defaultSystemProbe;
+  const timeline = options.timeline;
   const summaries: AdapterSummary[] = [];
 
+  if (timeline) {
+    await timeline.emit({ type: "detectionStarted" });
+  }
+
   for (const spec of adapterSpecs) {
-    const summary = await detectAdapter(spec, probe);
+    const summary = await detectAdapter(spec, probe, timeline);
     if (summary) {
       summaries.push(summary);
     }
+  }
+
+  if (timeline) {
+    await timeline.emit({
+      type: "detectionCompleted",
+      adapters: summaries.map((adapter) => ({
+        id: adapter.id,
+        version: adapter.version,
+        capabilities: { ...adapter.capabilities },
+      })),
+    });
   }
 
   return summaries;

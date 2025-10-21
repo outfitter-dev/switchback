@@ -8,6 +8,7 @@ import {
 } from "../../src/adapters/detector";
 import type { AdapterId, SystemProbe } from "../../src/adapters/types";
 import { listIntentIds } from "../../src/core/intents/schema";
+import { createEventTimeline } from "../../src/observability/events";
 
 const detectedBinaries = new Map<AdapterId, string>([
   ["claude-code", "/usr/local/bin/claude-code"],
@@ -108,5 +109,13 @@ describe("adapter detection", () => {
   it("ensures factory droid advertises all intents", () => {
     const spec = adapterSpecs.find((entry) => entry.id === "factory-droid");
     expect(spec?.supportedIntents).toEqual(listIntentIds());
+  });
+
+  it("emits timeline events when provided", async () => {
+    const timeline = createEventTimeline();
+    await detectAdapters({ probe, timeline });
+    const types = timeline.getEvents().map((event) => event.type);
+    expect(types[0]).toBe("detectionStarted");
+    expect(types).toContain("detectionCompleted");
   });
 });
