@@ -12,6 +12,8 @@ import {
 } from "../../core/modes";
 import type { EventTimeline } from "../../observability/events";
 import { createEventTimeline } from "../../observability/events";
+import type { EvaluationRecord, ReducerId, ReducerResult } from "../../reducers";
+import { runReducer } from "../../reducers";
 
 export type ReviewCommandOptions = {
   mode?: ModeId;
@@ -21,20 +23,18 @@ export type ReviewCommandOptions = {
   timeline?: EventTimeline;
   adapters?: AdapterSummary[];
   modeOverrides?: ModeEnforcementOptions["override"];
+  reduce?: ReducerId;
   runId?: string;
 };
 
-export type ReviewEvaluation = {
-  adapter: AdapterSummary;
-  permitted: boolean;
-  reason?: string;
-};
+export type ReviewEvaluation = EvaluationRecord;
 
 export type ReviewResult = {
   adapters: AdapterSummary[];
   evaluations: ReviewEvaluation[];
   mode: ModeId;
   modeDefinition: ModeDefinition;
+  reducerResult?: ReducerResult;
 };
 
 function selectAdapters(
@@ -49,10 +49,15 @@ function selectAdapters(
 }
 
 function logReviewSummary(result: ReviewResult): void {
+  console.log(`Mode: ${result.mode}`);
   for (const evaluation of result.evaluations) {
-    const _status = evaluation.permitted
+    const status = evaluation.permitted
       ? "allowed"
       : `blocked (${evaluation.reason ?? "unknown"})`;
+    console.log(`- ${evaluation.adapter.id}: ${status}`);
+  }
+  if (result.reducerResult) {
+    console.log(`Reducer (${result.reducerResult.reducerId}): ${result.reducerResult.summary}`);
   }
 }
 
@@ -98,8 +103,35 @@ export async function runReviewCommand(
     },
   };
 
+  if (options.reduce) {
+    const startTime = Date.now();
+    try {
+      result.reducerResult = await runReducer(options.reduce, {
+        adapters: selected,
+        evaluations,
+      });
+      const durationMs = Date.now() - startTime;
+
+      await timeline.emit({
+        type: "reducerCompleted",
+        reducerId: options.reduce,
+        durationMs,
+        result: result.reducerResult,
+      });
+    } catch (error) {
+      const durationMs = Date.now() - startTime;
+      await timeline.emit({
+        type: "reducerFailed",
+        reducerId: options.reduce,
+        error: error instanceof Error ? error.message : String(error),
+        durationMs,
+      });
+      throw error;
+    }
+  }
+
   if (options.json) {
-    // Future: Add JSON output formatting here
+    console.log(JSON.stringify(result, null, 2));
   } else {
     logReviewSummary(result);
   }

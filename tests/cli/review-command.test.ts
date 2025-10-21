@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AdapterSummary } from "../../src/adapters/types";
 import { runReviewCommand } from "../../src/cli/commands/review";
+import { listReducers } from "../../src/reducers";
 import { createEventTimeline } from "../../src/observability/events";
 
 const baseAdapter: AdapterSummary = {
@@ -66,11 +67,77 @@ describe("runReviewCommand", () => {
     const result = await runReviewCommand({
       adapters: [adapter],
       mode: "apply",
+      reduce: "consolidate",
       timeline,
       json: true,
     });
 
     expect(result.evaluations[0]?.permitted).toBe(false);
     expect(result.evaluations[0]?.reason).toContain("write");
+    expect(result.reducerResult?.reducerId).toBe("consolidate");
+  });
+
+  it("lists available reducers", () => {
+    expect(listReducers().sort()).toEqual(["consolidate", "summary"]);
+  });
+
+  it("emits reducerCompleted event on successful reduction", async () => {
+    const timeline = createEventTimeline();
+
+    const result = await runReviewCommand({
+      adapters: [baseAdapter],
+      mode: "plan",
+      reduce: "consolidate",
+      timeline,
+      json: true,
+    });
+
+    const events = timeline.getEvents();
+    const reducerEvents = events.filter((e) => e.type === "reducerCompleted");
+
+    expect(reducerEvents).toHaveLength(1);
+    const event = reducerEvents[0];
+    expect(event).toBeDefined();
+
+    if (event?.type === "reducerCompleted") {
+      expect(event.reducerId).toBe("consolidate");
+      expect(event.durationMs).toBeGreaterThanOrEqual(0);
+      expect(typeof event.durationMs).toBe("number");
+      expect(event.result).toMatchObject({
+        reducerId: "consolidate",
+        summary: expect.any(String),
+      });
+      expect(result.reducerResult).toBeDefined();
+      expect(event.result).toEqual(result.reducerResult);
+    }
+  });
+
+  it("emits reducerFailed event when reducer throws error", async () => {
+    const timeline = createEventTimeline();
+
+    // Create an invalid scenario - use an invalid reducer ID that will throw
+    await expect(
+      runReviewCommand({
+        adapters: [baseAdapter],
+        mode: "plan",
+        // @ts-expect-error - intentionally using invalid reducer ID to trigger error
+        reduce: "invalid-reducer",
+        timeline,
+        json: true,
+      })
+    ).rejects.toThrow("Unknown reducer");
+
+    const events = timeline.getEvents();
+    const failedEvents = events.filter((e) => e.type === "reducerFailed");
+
+    expect(failedEvents).toHaveLength(1);
+    const event = failedEvents[0];
+    expect(event).toBeDefined();
+
+    if (event?.type === "reducerFailed") {
+      expect(event.reducerId).toBe("invalid-reducer");
+      expect(event.error).toContain("Unknown reducer");
+      expect(typeof event.durationMs).toBe("number");
+    }
   });
 });

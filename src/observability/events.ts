@@ -42,8 +42,15 @@ const AdapterCompletedEventSchema = BaseEventSchema.extend({
 const ReducerCompletedEventSchema = BaseEventSchema.extend({
   type: z.literal("reducerCompleted"),
   reducerId: z.string(),
-  strategy: z.string(),
-  summary: z.record(z.string(), z.unknown()).optional(),
+  durationMs: z.number(),
+  result: z.unknown(), // Contains the full ReducerResult object
+});
+
+const ReducerFailedEventSchema = BaseEventSchema.extend({
+  type: z.literal('reducerFailed'),
+  reducerId: z.string(),
+  error: z.string(),
+  durationMs: z.number().optional(),
 });
 
 const RunFailedEventSchema = BaseEventSchema.extend({
@@ -57,6 +64,7 @@ export const EventSchema = z.discriminatedUnion("type", [
   AdapterStartedEventSchema,
   AdapterCompletedEventSchema,
   ReducerCompletedEventSchema,
+  ReducerFailedEventSchema,
   RunFailedEventSchema,
 ]);
 
