@@ -58,6 +58,22 @@ const RunFailedEventSchema = BaseEventSchema.extend({
   error: z.string(),
 });
 
+const PatchGeneratedEventSchema = BaseEventSchema.extend({
+  type: z.literal("patchGenerated"),
+  base: z.string(),
+  head: z.string(),
+  fileCount: z.number(),
+  sizeBytes: z.number(),
+});
+
+const PatchReadyEventSchema = BaseEventSchema.extend({
+  type: z.literal("patchReady"),
+  path: z.string(),
+  base: z.string(),
+  head: z.string(),
+  fileCount: z.number(),
+});
+
 export const EventSchema = z.discriminatedUnion("type", [
   DetectionStartedEventSchema,
   DetectionCompletedEventSchema,
@@ -66,6 +82,8 @@ export const EventSchema = z.discriminatedUnion("type", [
   ReducerCompletedEventSchema,
   ReducerFailedEventSchema,
   RunFailedEventSchema,
+  PatchGeneratedEventSchema,
+  PatchReadyEventSchema,
 ]);
 
 export type SwitchbackEvent = z.infer<typeof EventSchema>;
