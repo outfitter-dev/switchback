@@ -28,6 +28,7 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
+    "smol-toml": "^1.4.2",
     "zod": "^4.1.12"
   },
   "peerDependencies": {
