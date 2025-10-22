@@ -42,16 +42,17 @@ const probe: SystemProbe = {
 };
 
 describe("runDetectCommand", () => {
-  it("prints adapters in table format", async () => {
+  it("prints adapters with formatted versions", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {
       // Mock implementation
     });
     const timeline = createEventTimeline();
 
-    const adapters = await runDetectCommand({ probe, timeline });
+    const adapters = await runDetectCommand({ probe, timeline, showSpinner: false });
 
     expect(adapters).toHaveLength(1);
-    expect(logSpy).toHaveBeenCalled();
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("claude-code"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("v2.1.5"));
     logSpy.mockRestore();
   });
 
@@ -61,7 +62,7 @@ describe("runDetectCommand", () => {
     });
     const timeline = createEventTimeline();
 
-    await runDetectCommand({ probe, timeline, json: true });
+    await runDetectCommand({ probe, timeline, json: true, showSpinner: false });
 
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("claude-code"));
     logSpy.mockRestore();
