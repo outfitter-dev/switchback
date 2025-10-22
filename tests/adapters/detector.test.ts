@@ -21,9 +21,9 @@ const runResponses = new Map<
 >([
   [
     "claude-code --version",
-    { exitCode: 0, stdout: "claude-code 2.1.5", stderr: "" },
+    { exitCode: 0, stdout: "claude-code 2.1.5 (build 123)", stderr: "" },
   ],
-  ["codex --version", { exitCode: 0, stdout: "codex 1.9.0", stderr: "" }],
+  ["codex --version", { exitCode: 0, stdout: "codex-cli 1.9.0", stderr: "" }],
 ]);
 
 const probe: SystemProbe = {
@@ -109,6 +109,32 @@ describe("adapter detection", () => {
   it("ensures factory droid advertises all intents", () => {
     const spec = adapterSpecs.find((entry) => entry.id === "factory-droid");
     expect(spec?.supportedIntents).toEqual(listIntentIds());
+  });
+
+  it("parses complex version formats", async () => {
+    const customProbe: SystemProbe = {
+      async which(command: string) {
+        if (command === "amp") {
+          return "/usr/local/bin/amp";
+        }
+        return null;
+      },
+      async run(command: string[]) {
+        if (command.join(" ") === "amp --version") {
+          return {
+            exitCode: 0,
+            stdout: "0.0.1761163277-g8eb493 (released 2025-10-22T20:07:05Z)",
+            stderr: "",
+          };
+        }
+        return { exitCode: 127, stdout: "", stderr: "command not found" };
+      },
+    };
+
+    const adapters = await detectAdapters({ probe: customProbe });
+    expect(adapters).toHaveLength(1);
+    expect(adapters[0]?.id).toBe("amp");
+    expect(adapters[0]?.version).toBe("0.0.1761163277-g8eb493");
   });
 
   it("emits timeline events when provided", async () => {

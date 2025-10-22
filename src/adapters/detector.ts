@@ -39,7 +39,7 @@ const adapterSpecs: AdapterSpec[] = [
     id: "codex",
     name: "Codex",
     binary: "codex",
-    versionPattern: /codex\s+(?<version>[\d.]+)/i,
+    versionPattern: /^(?:codex(?:-cli)?\s+)?(?<version>[0-9A-Za-z._-]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
       streaming: false,
@@ -59,7 +59,7 @@ const adapterSpecs: AdapterSpec[] = [
     id: "gemini",
     name: "Gemini",
     binary: "gemini",
-    versionPattern: /gemini\s+(?<version>[\d.]+)/i,
+    versionPattern: /^(?:gemini(?:-cli)?\s+)?(?<version>[0-9A-Za-z._-]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
       streaming: true,
@@ -79,7 +79,7 @@ const adapterSpecs: AdapterSpec[] = [
     id: "factory-droid",
     name: "Factory Droid",
     binary: "droid",
-    versionPattern: /droid\s+(?<version>[\d.]+)/i,
+    versionPattern: /^(?:factory[-\s]?droid|droid)\s+(?<version>[0-9A-Za-z._-]+)/i,
     defaultCapabilities: {
       jsonOutput: false,
       streaming: false,
@@ -99,7 +99,7 @@ const adapterSpecs: AdapterSpec[] = [
     id: "opencode",
     name: "OpenCode",
     binary: "opencode",
-    versionPattern: /opencode\s+(?<version>[\d.]+)/i,
+    versionPattern: /^(?:opencode(?:-cli)?\s+)?(?<version>[0-9A-Za-z._-]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
       streaming: true,
@@ -119,7 +119,7 @@ const adapterSpecs: AdapterSpec[] = [
     id: "amp",
     name: "Amp",
     binary: "amp",
-    versionPattern: /(?<version>[\d.-]+)(?=\s|$)/i,
+    versionPattern: /^(?<version>[0-9A-Za-z._-]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
       streaming: true,
@@ -138,12 +138,29 @@ const adapterSpecs: AdapterSpec[] = [
 ];
 
 function parseVersion(output: string, pattern: RegExp): string | null {
-  const match = output.match(pattern);
-  if (!match?.groups) {
+  const trimmed = output.trim();
+  if (!trimmed) {
     return null;
   }
-  const { version } = match.groups as { version?: string };
-  return version ?? null;
+
+  const patternMatch = trimmed.match(pattern);
+  const patternVersion =
+    (patternMatch?.groups as { version?: string } | undefined)?.version ??
+    (patternMatch && patternMatch[1] ? patternMatch[1] : undefined);
+
+  if (patternVersion && patternVersion.trim().length > 0) {
+    return patternVersion.trim();
+  }
+
+  const fallbackMatch = trimmed.match(/\d[\w.\-]*/);
+  if (fallbackMatch && fallbackMatch[0]) {
+    return fallbackMatch[0];
+  }
+
+  const tokenWithDigits = trimmed
+    .split(/\s+/)
+    .find((token) => /\d/.test(token));
+  return tokenWithDigits ?? null;
 }
 
 const capabilitySchema = z.object({
