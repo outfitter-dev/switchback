@@ -51,7 +51,7 @@ describe("runDetectCommand", () => {
     const adapters = await runDetectCommand({ probe, timeline, showSpinner: false });
 
     expect(adapters).toHaveLength(1);
-    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("claude-code"));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("claude"));
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("v2.1.5"));
     logSpy.mockRestore();
   });

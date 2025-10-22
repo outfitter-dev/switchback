@@ -3,31 +3,56 @@
 
 import { runDetectCommand } from '../src/cli/commands/detect';
 import { runReviewCommand } from '../src/cli/commands/review';
+import { runExecCommand } from '../src/cli/commands/exec';
+import { canonicalizeAdapterIds } from '../src/cli/utils/adapters';
 import type { ModeId } from '../src/core/modes';
 import type { ReducerId } from '../src/reducers';
 
 interface ParsedArgs {
   command: string | null;
-  flags: Record<string, string | boolean>;
+  flags: Record<string, string | string[] | boolean>;
   rest: string[];
 }
 
 function parseArgs(argv: string[]): ParsedArgs {
-  const flags: Record<string, string | boolean> = {};
+  const flags: Record<string, string | string[] | boolean> = {};
   const rest: string[] = [];
   let command: string | null = null;
 
-  for (const token of argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
     if (token.startsWith('--')) {
       const flagBody = token.slice(2);
       const eqIndex = flagBody.indexOf('=');
-      if (eqIndex === -1) {
-        flags[flagBody] = true;
+
+      let key: string;
+      let value: string | boolean = true;
+
+      if (eqIndex !== -1) {
+        key = flagBody.slice(0, eqIndex);
+        value = flagBody.slice(eqIndex + 1);
       } else {
-        const key = flagBody.slice(0, eqIndex);
-        const value = flagBody.slice(eqIndex + 1);
+        key = flagBody;
+        const next = argv[i + 1];
+        if (next && !next.startsWith('--')) {
+          value = next;
+          i += 1;
+        }
+      }
+
+      const existing = flags[key];
+      if (typeof value === 'boolean') {
+        flags[key] = value;
+      } else if (existing === undefined) {
+        flags[key] = value;
+      } else if (Array.isArray(existing)) {
+        existing.push(value);
+      } else if (typeof existing === 'string') {
+        flags[key] = [existing, value];
+      } else {
         flags[key] = value;
       }
+
       continue;
     }
 
@@ -50,10 +75,21 @@ Commands:
     --json      Output results as JSON
 
   review        Evaluate adapters for a given mode
-    --mode=<id>         Mode to evaluate (read|ask|plan|apply|research)
+    --mode <id>         Mode to evaluate (read|ask|plan|apply|research)
     --json              Output results as JSON
-    --agents=a,b        Comma-separated list of adapter IDs to include
-    --reduce=<id>       Run reducer (consolidate|summary)
+    --agent <id[,id]>   Comma-separated list of adapter IDs to include
+    --reduce <id>       Run reducer (consolidate|summary)
+
+  exec <preset> [instruction]
+                 Execute a preset prompt configuration
+    --json      Output resolved configuration as JSON
+
+  ask [instruction]
+  fix [instruction]
+  review-prompt [instruction]
+  analyze [instruction]
+  refactor [instruction]
+                 Convenience aliases for common presets
 
 Global:
   --help        Show this message
@@ -65,28 +101,49 @@ async function runDetect(flags: Record<string, string | boolean>) {
   await runDetectCommand({ json });
 }
 
-async function runReview(flags: Record<string, string | boolean>) {
+function getFlagValues(
+  flags: Record<string, string | string[] | boolean>,
+  key: string
+): string[] | undefined {
+  const value = flags[key];
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') return [value];
+  return undefined;
+}
+
+async function runReview(flags: Record<string, string | string[] | boolean>) {
   const json = Boolean(flags.json);
   const mode = typeof flags.mode === 'string' ? (flags.mode as ModeId) : undefined;
   const reduce = typeof flags.reduce === 'string' ? (flags.reduce as ReducerId) : undefined;
-  const agents =
-    typeof flags.agents === 'string'
-      ? flags.agents
-          .split(',')
-          .map((entry) => entry.trim())
-          .filter(Boolean)
-      : undefined;
+  const agentValues = getFlagValues(flags, 'agent');
+  const canonicalAgents = canonicalizeAdapterIds(agentValues);
 
   await runReviewCommand({
     mode,
     json,
     reduce,
-    agents,
+    agents: canonicalAgents,
   });
 }
 
+async function runExec(
+  presetId: string,
+  instruction: string,
+  flags: Record<string, string | string[] | boolean>
+) {
+  const json = Boolean(flags.json);
+  await runExecCommand({ presetId, instruction, json });
+}
+
+const presetAliases: Record<string, string> = {
+  ask: 'ask',
+  fix: 'fix',
+  analyze: 'analyze',
+  refactor: 'refactor',
+};
+
 async function main(): Promise<void> {
-  const { command, flags } = parseArgs(Bun.argv.slice(2));
+  const { command, flags, rest } = parseArgs(Bun.argv.slice(2));
 
   if (flags.version) {
     const pkg = await Bun.file(new URL('../package.json', import.meta.url)).json();
@@ -106,10 +163,29 @@ async function main(): Promise<void> {
     case 'review':
       await runReview(flags);
       break;
-    default:
+    case 'exec': {
+      const [presetId, ...instructionParts] = rest;
+      if (!presetId) {
+        console.error('Missing preset name.');
+        printHelp();
+        process.exitCode = 1;
+        return;
+      }
+      const instruction = instructionParts.join(' ');
+      await runExec(presetId, instruction, flags);
+      break;
+    }
+    default: {
+      const presetId = presetAliases[command];
+      if (presetId) {
+        const instruction = rest.join(' ');
+        await runExec(presetId, instruction, flags);
+        break;
+      }
       console.error(`Unknown command: ${command}`);
       printHelp();
       process.exitCode = 1;
+    }
   }
 }
 

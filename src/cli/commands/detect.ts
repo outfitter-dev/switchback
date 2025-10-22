@@ -5,6 +5,7 @@ import type { AdapterSummary, DetectionOptions } from "../../adapters/types";
 import { detectAdapters } from "../../adapters/detector";
 import { createEventTimeline } from "../../observability/events";
 import type { EventTimeline } from "../../observability/events";
+import { toDisplayAdapterId } from "../utils/adapters";
 
 export type DetectCommandOptions = {
   json?: boolean;
@@ -21,7 +22,7 @@ function formatAdapters(adapters: AdapterSummary[]): string {
 
   return adapters
     .map((adapter) => {
-      const name = chalk.bold(adapter.id);
+      const name = chalk.bold(toDisplayAdapterId(adapter.id));
       const versionLabel =
         adapter.version && adapter.version !== "unknown"
           ? chalk.dim(`v${adapter.version}`)
@@ -49,9 +50,9 @@ export async function runDetectCommand(
           return;
         }
         if (event.type === "adapterStarted") {
-          spinner.text = `Detecting ${chalk.bold(event.adapterId)}…`;
+          spinner.text = `Detecting ${chalk.bold(toDisplayAdapterId(event.adapterId))}…`;
         } else if (event.type === "adapterCompleted") {
-          spinner.text = `Detected ${chalk.bold(event.adapterId)}`;
+          spinner.text = `Detected ${chalk.bold(toDisplayAdapterId(event.adapterId))}`;
         }
       })
     : undefined;
