@@ -1,75 +1,132 @@
-import type { AdapterSummary } from '../../adapters/types';
-import { MODE_DEFINITIONS } from './definitions';
+import type { AdapterSummary } from "../../adapters/types";
+import { MODE_DEFINITIONS } from "./definitions";
 import type {
+  ModeDefinition,
   ModeEnforcementOptions,
   ModeEnforcementResult,
-  ModeDefinition,
   ModeId,
   ModeViolation,
-} from './types';
-import { ModeViolationError } from './types';
+} from "./types";
+import { ModeViolationError } from "./types";
 
-function mergeDefinitions(base: ModeDefinition, override?: ModeDefinition): ModeDefinition {
-  if (!override) return base;
+function mergeDefinitions(
+  base: ModeDefinition,
+  override?: ModeDefinition
+): ModeDefinition {
+  if (!override) {
+    return base;
+  }
   return {
     requires: { ...base.requires, ...override.requires },
     forbids: { ...base.forbids, ...override.forbids },
   };
 }
 
-function evaluateDefinition(adapter: AdapterSummary, definition: ModeDefinition): ModeViolation[] {
+function checkRequirement(
+  capability: string,
+  expected: boolean,
+  actual: boolean
+): ModeViolation | null {
+  const key = capability as keyof AdapterSummary["capabilities"];
+  if (expected === true && actual !== true) {
+    return {
+      capability: key,
+      expected,
+      actual: !!actual,
+      type: "missing",
+    };
+  }
+  if (expected === false && actual !== false) {
+    return {
+      capability: key,
+      expected,
+      actual: !!actual,
+      type: "forbidden",
+    };
+  }
+  return null;
+}
+
+function checkForbidden(
+  capability: string,
+  forbidden: boolean,
+  actual: boolean
+): ModeViolation | null {
+  const key = capability as keyof AdapterSummary["capabilities"];
+  if (forbidden === true && actual === true) {
+    return {
+      capability: key,
+      expected: false,
+      actual: true,
+      type: "forbidden",
+    };
+  }
+  if (forbidden === false && actual === false) {
+    return {
+      capability: key,
+      expected: true,
+      actual: false,
+      type: "missing",
+    };
+  }
+  return null;
+}
+
+function evaluateRequirements(
+  capabilities: AdapterSummary["capabilities"],
+  requires: ModeDefinition["requires"]
+): ModeViolation[] {
+  if (!requires) {
+    return [];
+  }
+
   const violations: ModeViolation[] = [];
-  const { capabilities } = adapter;
-
-  if (definition.requires) {
-    for (const [capability, expected] of Object.entries(definition.requires)) {
-      if (expected === undefined) continue;
-      const key = capability as keyof typeof capabilities;
-      const actual = capabilities[key];
-      if (expected === true && actual !== true) {
-        violations.push({
-          capability: key,
-          expected,
-          actual: !!actual,
-          type: 'missing',
-        });
-      }
-      if (expected === false && actual !== false) {
-        violations.push({
-          capability: key,
-          expected,
-          actual: !!actual,
-          type: 'forbidden',
-        });
-      }
+  for (const [capability, expected] of Object.entries(requires)) {
+    if (expected === undefined) {
+      continue;
+    }
+    const key = capability as keyof typeof capabilities;
+    const actual = capabilities[key];
+    const violation = checkRequirement(capability, expected, actual);
+    if (violation) {
+      violations.push(violation);
     }
   }
-
-  if (definition.forbids) {
-    for (const [capability, forbidden] of Object.entries(definition.forbids)) {
-      if (forbidden === undefined) continue;
-      const key = capability as keyof typeof capabilities;
-      const actual = capabilities[key];
-      if (forbidden === true && actual === true) {
-        violations.push({
-          capability: key,
-          expected: false,
-          actual: true,
-          type: 'forbidden',
-        });
-      }
-      if (forbidden === false && actual === false) {
-        violations.push({
-          capability: key,
-          expected: true,
-          actual: false,
-          type: 'missing',
-        });
-      }
-    }
-  }
-
   return violations;
+}
+
+function evaluateForbids(
+  capabilities: AdapterSummary["capabilities"],
+  forbids: ModeDefinition["forbids"]
+): ModeViolation[] {
+  if (!forbids) {
+    return [];
+  }
+
+  const violations: ModeViolation[] = [];
+  for (const [capability, forbidden] of Object.entries(forbids)) {
+    if (forbidden === undefined) {
+      continue;
+    }
+    const key = capability as keyof typeof capabilities;
+    const actual = capabilities[key];
+    const violation = checkForbidden(capability, forbidden, actual);
+    if (violation) {
+      violations.push(violation);
+    }
+  }
+  return violations;
+}
+
+function evaluateDefinition(
+  adapter: AdapterSummary,
+  definition: ModeDefinition
+): ModeViolation[] {
+  const { capabilities } = adapter;
+  return [
+    ...evaluateRequirements(capabilities, definition.requires),
+    ...evaluateForbids(capabilities, definition.forbids),
+  ];
 }
 
 export function enforceMode(
@@ -100,10 +157,10 @@ export function getModeDefinition(
 }
 
 export type {
-  ModeId,
   ModeDefinition,
   ModeEnforcementOptions,
   ModeEnforcementResult,
+  ModeId,
   ModeViolation,
-} from './types';
-export { ModeViolationError } from './types';
+} from "./types";
+export { ModeViolationError } from "./types";

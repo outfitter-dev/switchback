@@ -1,40 +1,47 @@
-import type { AdapterSummary } from '../../adapters/types';
+import type { AdapterSummary } from "../../adapters/types";
 
-export type ModeId = 'read' | 'ask' | 'plan' | 'apply' | 'research';
+export type ModeId = "read" | "ask" | "plan" | "apply" | "research";
 
-type CapabilityKey = keyof AdapterSummary['capabilities'];
+type CapabilityKey = keyof AdapterSummary["capabilities"];
 
-export interface ModeDefinition {
+export type ModeDefinition = {
   requires?: Partial<Record<CapabilityKey, boolean>>;
   forbids?: Partial<Record<CapabilityKey, boolean>>;
-}
+};
 
-export interface ModeEnforcementOptions {
+export type ModeEnforcementOptions = {
   override?: Partial<Record<ModeId, ModeDefinition>>;
-}
+};
 
-export interface ModeViolation {
+export type ModeViolation = {
   capability: CapabilityKey;
   expected: boolean;
   actual: boolean;
-  type: 'missing' | 'forbidden';
-}
+  type: "missing" | "forbidden";
+};
 
 export class ModeViolationError extends Error {
+  readonly mode: ModeId;
+  readonly adapter: AdapterSummary;
+  readonly violations: ModeViolation[];
+
   constructor(
-    public readonly mode: ModeId,
-    public readonly adapter: AdapterSummary,
-    public readonly violations: ModeViolation[]
+    mode: ModeId,
+    adapter: AdapterSummary,
+    violations: ModeViolation[]
   ) {
     const parts = violations
       .map((violation) => `${violation.capability} (${violation.type})`)
-      .join(', ');
+      .join(", ");
     super(`Adapter ${adapter.id} cannot run in mode "${mode}": ${parts}`);
+    this.mode = mode;
+    this.adapter = adapter;
+    this.violations = violations;
   }
 }
 
-export interface ModeEnforcementResult {
+export type ModeEnforcementResult = {
   adapter: AdapterSummary;
   mode: ModeId;
-  capabilities: AdapterSummary['capabilities'];
-}
+  capabilities: AdapterSummary["capabilities"];
+};

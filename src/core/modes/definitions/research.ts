@@ -1,4 +1,4 @@
-import type { ModeDefinition } from '../types';
+import type { ModeDefinition } from "../types";
 
 export const researchMode: ModeDefinition = {
   requires: {
