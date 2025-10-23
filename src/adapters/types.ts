@@ -1,16 +1,16 @@
-import type { IntentId } from '../core/intents';
+import type { IntentId } from "../core/intents/schema";
 
-export type AdapterId = 'claude-code' | 'codex' | 'gemini' | 'factory-droid';
+export type AdapterId = "claude-code" | "codex" | "gemini" | "factory-droid";
 
-export interface AdapterCapabilities {
+export type AdapterCapabilities = {
   jsonOutput: boolean;
   streaming: boolean;
   stdin: boolean;
   session: boolean;
   network: boolean;
-}
+};
 
-export interface AdapterSummary {
+export type AdapterSummary = {
   id: AdapterId;
   name: string;
   binary: string;
@@ -18,28 +18,28 @@ export interface AdapterSummary {
   capabilities: AdapterCapabilities;
   supportedIntents: IntentId[];
   detectedAt: number;
-}
+};
 
-export interface AdapterSpec {
+export type AdapterSpec = {
   id: AdapterId;
   name: string;
   binary: string;
   versionPattern: RegExp;
   defaultCapabilities: AdapterCapabilities;
   supportedIntents: IntentId[];
-}
+};
 
-export interface CommandResult {
+export type CommandResult = {
   exitCode: number;
   stdout: string;
   stderr: string;
-}
+};
 
-export interface SystemProbe {
+export type SystemProbe = {
   which(command: string): Promise<string | null>;
   run(command: string[], options?: { cwd?: string }): Promise<CommandResult>;
-}
+};
 
-export interface DetectionOptions {
+export type DetectionOptions = {
   probe?: SystemProbe;
-}
+};

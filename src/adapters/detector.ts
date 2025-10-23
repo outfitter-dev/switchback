@@ -1,22 +1,22 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-import { listIntentIds } from '../core/intents';
+import { listIntentIds } from "../core/intents/schema";
 
-import { defaultSystemProbe } from './probe';
+import { defaultSystemProbe } from "./probe";
 import type {
+  AdapterCapabilities,
   AdapterId,
   AdapterSpec,
   AdapterSummary,
-  AdapterCapabilities,
   DetectionOptions,
   SystemProbe,
-} from './types';
+} from "./types";
 
 const adapterSpecs: AdapterSpec[] = [
   {
-    id: 'claude-code',
-    name: 'Claude Code',
-    binary: 'claude-code',
+    id: "claude-code",
+    name: "Claude Code",
+    binary: "claude-code",
     versionPattern: /claude-code\s+(?<version>[\d.]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
@@ -25,12 +25,12 @@ const adapterSpecs: AdapterSpec[] = [
       session: false,
       network: false,
     },
-    supportedIntents: ['review', 'question', 'analyze'],
+    supportedIntents: ["review", "question", "analyze"],
   },
   {
-    id: 'codex',
-    name: 'Codex',
-    binary: 'codex',
+    id: "codex",
+    name: "Codex",
+    binary: "codex",
     versionPattern: /codex\s+(?<version>[\d.]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
@@ -39,12 +39,12 @@ const adapterSpecs: AdapterSpec[] = [
       session: true,
       network: false,
     },
-    supportedIntents: ['review', 'refactor', 'fix'],
+    supportedIntents: ["review", "refactor", "fix"],
   },
   {
-    id: 'gemini',
-    name: 'Gemini',
-    binary: 'gemini',
+    id: "gemini",
+    name: "Gemini",
+    binary: "gemini",
     versionPattern: /gemini\s+(?<version>[\d.]+)/i,
     defaultCapabilities: {
       jsonOutput: true,
@@ -53,12 +53,12 @@ const adapterSpecs: AdapterSpec[] = [
       session: true,
       network: true,
     },
-    supportedIntents: ['review', 'question', 'analyze'],
+    supportedIntents: ["review", "question", "analyze"],
   },
   {
-    id: 'factory-droid',
-    name: 'Factory Droid',
-    binary: 'droid',
+    id: "factory-droid",
+    name: "Factory Droid",
+    binary: "droid",
     versionPattern: /droid\s+(?<version>[\d.]+)/i,
     defaultCapabilities: {
       jsonOutput: false,
@@ -73,7 +73,9 @@ const adapterSpecs: AdapterSpec[] = [
 
 function parseVersion(output: string, pattern: RegExp): string | null {
   const match = output.match(pattern);
-  if (!match || !match.groups) return null;
+  if (!match?.groups) {
+    return null;
+  }
   const { version } = match.groups as { version?: string };
   return version ?? null;
 }
@@ -86,10 +88,14 @@ const capabilitySchema = z.object({
   network: z.boolean(),
 });
 
-function sanitizeCapabilities(candidate: AdapterCapabilities): AdapterCapabilities {
+function sanitizeCapabilities(
+  candidate: AdapterCapabilities
+): AdapterCapabilities {
   const result = capabilitySchema.safeParse(candidate);
   if (!result.success) {
-    throw new Error(`Invalid capability configuration: ${result.error.message}`);
+    throw new Error(
+      `Invalid capability configuration: ${result.error.message}`
+    );
   }
   return result.data;
 }
@@ -99,12 +105,16 @@ async function detectAdapter(
   probe: SystemProbe
 ): Promise<AdapterSummary | null> {
   const binaryPath = await probe.which(spec.binary);
-  if (!binaryPath) return null;
+  if (!binaryPath) {
+    return null;
+  }
 
-  const versionResult = await probe.run([spec.binary, '--version']);
+  const versionResult = await probe.run([spec.binary, "--version"]);
   const version =
-    versionResult.exitCode === 0 ? parseVersion(versionResult.stdout, spec.versionPattern) : null;
-  const fallbackVersion = version ?? 'unknown';
+    versionResult.exitCode === 0
+      ? parseVersion(versionResult.stdout, spec.versionPattern)
+      : null;
+  const fallbackVersion = version ?? "unknown";
 
   const detectedAt = Date.now();
 
@@ -119,13 +129,17 @@ async function detectAdapter(
   } satisfies AdapterSummary;
 }
 
-export async function detectAdapters(options: DetectionOptions = {}): Promise<AdapterSummary[]> {
+export async function detectAdapters(
+  options: DetectionOptions = {}
+): Promise<AdapterSummary[]> {
   const probe = options.probe ?? defaultSystemProbe;
   const summaries: AdapterSummary[] = [];
 
   for (const spec of adapterSpecs) {
     const summary = await detectAdapter(spec, probe);
-    if (summary) summaries.push(summary);
+    if (summary) {
+      summaries.push(summary);
+    }
   }
 
   return summaries;
@@ -133,7 +147,9 @@ export async function detectAdapters(options: DetectionOptions = {}): Promise<Ad
 
 let cachedAdapters: AdapterSummary[] | null = null;
 
-export async function listAdapters(options: DetectionOptions = {}): Promise<AdapterSummary[]> {
+export async function listAdapters(
+  options: DetectionOptions = {}
+): Promise<AdapterSummary[]> {
   if (!cachedAdapters) {
     cachedAdapters = await detectAdapters(options);
   }

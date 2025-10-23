@@ -1,2 +1,2 @@
-export * from './detector';
-export * from './types';
+export * from "./detector";
+export * from "./types";
