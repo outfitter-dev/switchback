@@ -1,7 +1,6 @@
 import { z } from "zod";
-
-import { listIntentIds } from "../core/intents/schema";
 import type { IntentId } from "../core/intents/schema";
+import { listIntentIds } from "../core/intents/schema";
 
 import { defaultSystemProbe } from "./probe";
 import { applySpecToSummary, loadAdapterSpec } from "./spec-loader";
@@ -95,7 +94,7 @@ const adapterSpecs: AdapterSpec[] = [
     id: "amp",
     name: "Amp",
     binary: "amp",
-    versionPattern: /(?<version>[\d.\-]+)(?=\s|$)/i,
+    versionPattern: /(?<version>[\d.-]+)(?=\s|$)/i,
     defaultCapabilities: {
       jsonOutput: true,
       streaming: true,
@@ -167,7 +166,7 @@ async function detectAdapter(
     capabilities: sanitizeCapabilities(spec.defaultCapabilities),
     supportedIntents: spec.supportedIntents,
     schemaVersion: spec.defaultSchemaVersion,
-    outputSchemas: outputSchemas,
+    outputSchemas,
     flags: {},
     detectedAt,
   } satisfies AdapterSummary;

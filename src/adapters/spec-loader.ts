@@ -1,13 +1,21 @@
-import { readFile } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { z } from 'zod';
+import { z } from "zod";
 
-import type { IntentId } from '../core/intents';
-import type { AdapterCapabilities, AdapterId, AdapterOutputSchema, AdapterSummary } from './types';
+import type { IntentId } from "../core/intents/schema";
+import type {
+  AdapterCapabilities,
+  AdapterId,
+  AdapterOutputSchema,
+  AdapterSummary,
+} from "./types";
 
-const PROVIDERS_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/providers');
+const PROVIDERS_ROOT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../packages/providers"
+);
 
 const CapabilitySchema = z.object({
   jsonOutput: z.boolean(),
@@ -44,21 +52,27 @@ const VersionMapSchema = z.object({
 type ToolSpec = z.infer<typeof ToolSpecSchema>;
 type VersionMap = z.infer<typeof VersionMapSchema>;
 
-async function readJsonFile<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
+async function readJsonFile<T>(
+  path: string,
+  schema: z.ZodType<T>
+): Promise<T | null> {
   try {
     const bunRuntime = globalThis.Bun;
     if (bunRuntime) {
       const file = bunRuntime.file(path);
-      if (!(await file.exists())) return null;
+      if (!(await file.exists())) {
+        return null;
+      }
       const content = await file.text();
       return schema.parse(JSON.parse(content));
     }
 
-    const buffer = await readFile(path, 'utf8').catch(() => null);
-    if (!buffer) return null;
+    const buffer = await readFile(path, "utf8").catch(() => null);
+    if (!buffer) {
+      return null;
+    }
     return schema.parse(JSON.parse(buffer));
-  } catch (error) {
-    console.warn(`[spec-loader] Failed to read ${path}:`, error);
+  } catch (_error) {
     return null;
   }
 }
@@ -68,21 +82,23 @@ function providerRoot(adapterId: AdapterId): string {
 }
 
 function buildSpecPath(adapterId: AdapterId, version: string): string {
-  return join(providerRoot(adapterId), 'specs', `${version}.json`);
+  return join(providerRoot(adapterId), "specs", `${version}.json`);
 }
 
 function buildVersionMapPath(adapterId: AdapterId): string {
-  return join(providerRoot(adapterId), 'version-map.json');
+  return join(providerRoot(adapterId), "version-map.json");
 }
 
-async function loadVersionMap(adapterId: AdapterId): Promise<VersionMap | null> {
+function loadVersionMap(adapterId: AdapterId): Promise<VersionMap | null> {
   return readJsonFile(buildVersionMapPath(adapterId), VersionMapSchema);
 }
 
 function selectSpecVersion(version: string, map: VersionMap): string | null {
   for (const entry of Object.values(map.schemaVersions)) {
     const [canonicalVersion] = entry.toolVersions;
-    if (!canonicalVersion) continue;
+    if (!canonicalVersion) {
+      continue;
+    }
     if (entry.toolVersions.includes(version)) {
       return entry.specVersion ?? canonicalVersion;
     }
@@ -90,9 +106,13 @@ function selectSpecVersion(version: string, map: VersionMap): string | null {
 
   // fallback to first schema version entry (deterministic ordering by keys)
   const entries = Object.values(map.schemaVersions);
-  if (entries.length === 0) return null;
+  if (entries.length === 0) {
+    return null;
+  }
   const [first] = entries;
-  if (!first) return null;
+  if (!first) {
+    return null;
+  }
   const fallbackVersion = first.specVersion ?? first.toolVersions[0];
   return fallbackVersion ?? null;
 }
@@ -101,14 +121,23 @@ export async function loadAdapterSpec(
   adapterId: AdapterId,
   version: string
 ): Promise<ToolSpec | null> {
-  const directSpec = await readJsonFile(buildSpecPath(adapterId, version), ToolSpecSchema);
-  if (directSpec) return directSpec;
+  const directSpec = await readJsonFile(
+    buildSpecPath(adapterId, version),
+    ToolSpecSchema
+  );
+  if (directSpec) {
+    return directSpec;
+  }
 
   const versionMap = await loadVersionMap(adapterId);
-  if (!versionMap) return null;
+  if (!versionMap) {
+    return null;
+  }
 
   const mappedVersion = selectSpecVersion(version, versionMap);
-  if (!mappedVersion) return null;
+  if (!mappedVersion) {
+    return null;
+  }
 
   return readJsonFile(buildSpecPath(adapterId, mappedVersion), ToolSpecSchema);
 }
@@ -126,29 +155,34 @@ export function mergeCapabilities(
   } satisfies AdapterCapabilities;
 }
 
-export function mergeOutputSchemas(spec: ToolSpec): Record<string, AdapterOutputSchema> {
-  const entries: [string, AdapterOutputSchema][] = Object.entries(spec.outputSchemas).map(
-    ([intentId, schema]) => [
-      intentId,
-      { schemaVersion: schema.schemaVersion, fields: schema.fields },
-    ]
-  );
+export function mergeOutputSchemas(
+  spec: ToolSpec
+): Record<string, AdapterOutputSchema> {
+  const entries: [string, AdapterOutputSchema][] = Object.entries(
+    spec.outputSchemas
+  ).map(([intentId, schema]) => [
+    intentId,
+    { schemaVersion: schema.schemaVersion, fields: schema.fields },
+  ]);
   return Object.fromEntries(entries);
 }
 
 export function mergeFlags(spec: ToolSpec): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(spec.flags).filter(([, value]) => typeof value === 'string') as [
-      string,
-      string,
-    ][]
+    Object.entries(spec.flags).filter(
+      ([, value]) => typeof value === "string"
+    ) as [string, string][]
   );
 }
 
-export function applySpecToSummary(summary: AdapterSummary, spec: ToolSpec): AdapterSummary {
-  const mergedOutputSchemas: Record<IntentId, AdapterOutputSchema | undefined> = {
-    ...summary.outputSchemas,
-  };
+export function applySpecToSummary(
+  summary: AdapterSummary,
+  spec: ToolSpec
+): AdapterSummary {
+  const mergedOutputSchemas: Record<IntentId, AdapterOutputSchema | undefined> =
+    {
+      ...summary.outputSchemas,
+    };
 
   for (const [intentId, schema] of Object.entries(spec.outputSchemas)) {
     mergedOutputSchemas[intentId as IntentId] = {
