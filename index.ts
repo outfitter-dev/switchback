@@ -1,1 +1,1 @@
-export * from "./src/core/intents";
+export * from "./src/core/intents/schema";

@@ -1,12 +1,18 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-const SCHEMA_VERSION_V1 = '1.0.0' as const;
+const SCHEMA_VERSION_V1 = "1.0.0" as const;
 
-export const intentIds = ['review', 'refactor', 'question', 'analyze', 'fix'] as const;
+export const intentIds = [
+  "review",
+  "refactor",
+  "question",
+  "analyze",
+  "fix",
+] as const;
 
 export type IntentId = (typeof intentIds)[number];
 
-const SeveritySchema = z.enum(['critical', 'high', 'medium', 'low', 'info']);
+const SeveritySchema = z.enum(["critical", "high", "medium", "low", "info"]);
 
 const FindingSchema = z
   .object({
@@ -134,62 +140,63 @@ export const GenericIntentResultSchema = z
     schemaVersion: z.literal(SCHEMA_VERSION_V1),
     agent: z.string().min(1),
     timestamp: z.number().nonnegative(),
-    status: z.enum(['success', 'error', 'partial']),
+    status: z.enum(["success", "error", "partial"]),
     data: z.record(z.string(), z.unknown()),
     _raw: z.unknown().optional(),
   })
   .strict();
 
-export interface IntentDefinition<
+export type IntentDefinition<
   InputSchema extends z.ZodTypeAny = z.ZodTypeAny,
   OutputSchema extends z.ZodTypeAny = z.ZodTypeAny,
-> {
+> = {
   id: IntentId;
   description: string;
   input: InputSchema;
   output: OutputSchema;
   fallbackOutput: typeof GenericIntentResultSchema;
-}
+};
 
 export const intentRegistry: Record<IntentId, IntentDefinition> = {
   review: {
-    id: 'review',
-    description: 'Code review with findings, severity, suggested changes',
+    id: "review",
+    description: "Code review with findings, severity, suggested changes",
     input: ReviewIntentInputSchema,
     output: ReviewIntentOutputSchema,
     fallbackOutput: GenericIntentResultSchema,
   },
   refactor: {
-    id: 'refactor',
-    description: 'Code transformation with structured diff output',
+    id: "refactor",
+    description: "Code transformation with structured diff output",
     input: RefactorIntentInputSchema,
     output: RefactorIntentOutputSchema,
     fallbackOutput: GenericIntentResultSchema,
   },
   question: {
-    id: 'question',
-    description: 'Contextual question and answer support',
+    id: "question",
+    description: "Contextual question and answer support",
     input: QuestionIntentInputSchema,
     output: QuestionIntentOutputSchema,
     fallbackOutput: GenericIntentResultSchema,
   },
   analyze: {
-    id: 'analyze',
-    description: 'Code analysis with metrics and insights',
+    id: "analyze",
+    description: "Code analysis with metrics and insights",
     input: AnalyzeIntentInputSchema,
     output: AnalyzeIntentOutputSchema,
     fallbackOutput: GenericIntentResultSchema,
   },
   fix: {
-    id: 'fix',
-    description: 'Bug fixing workflow with diff and validation steps',
+    id: "fix",
+    description: "Bug fixing workflow with diff and validation steps",
     input: FixIntentInputSchema,
     output: FixIntentOutputSchema,
     fallbackOutput: GenericIntentResultSchema,
   },
 };
 
-export const getIntentDefinition = (id: IntentId): IntentDefinition => intentRegistry[id];
+export const getIntentDefinition = (id: IntentId): IntentDefinition =>
+  intentRegistry[id];
 
 export const listIntentIds = (): IntentId[] => [...intentIds];
 
