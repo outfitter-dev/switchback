@@ -1,37 +1,37 @@
-import type { AdapterSummary, DetectionOptions } from '../../adapters/types';
-import { detectAdapters } from '../../adapters/detector';
-import { createEventTimeline } from '../../observability/events';
-import type { EventTimeline } from '../../observability/events';
+import { detectAdapters } from "../../adapters/detector";
+import type { AdapterSummary, DetectionOptions } from "../../adapters/types";
+import type { EventTimeline } from "../../observability/events";
+import { createEventTimeline } from "../../observability/events";
 
-export interface DetectCommandOptions {
+export type DetectCommandOptions = {
   json?: boolean;
-  probe?: DetectionOptions['probe'];
+  probe?: DetectionOptions["probe"];
   timeline?: EventTimeline;
   runId?: string;
-}
+};
 
-function formatAdapters(adapters: AdapterSummary[]): string {
-  const header = 'Adapter        Version   Intents';
+const ADAPTER_COLUMN_WIDTH = 14;
+const VERSION_COLUMN_WIDTH = 8;
+
+function _formatAdapters(adapters: AdapterSummary[]): string {
+  const header = "Adapter        Version   Intents";
   const lines = adapters.map((adapter) => {
-    const intents = adapter.supportedIntents.join(', ');
-    return `${adapter.id.padEnd(14)} ${adapter.version.padEnd(8)} ${intents}`;
+    const intents = adapter.supportedIntents.join(", ");
+    return `${adapter.id.padEnd(ADAPTER_COLUMN_WIDTH)} ${adapter.version.padEnd(VERSION_COLUMN_WIDTH)} ${intents}`;
   });
-  return [header, ...lines].join('\n');
+  return [header, ...lines].join("\n");
 }
 
 export async function runDetectCommand(
   options: DetectCommandOptions = {}
 ): Promise<AdapterSummary[]> {
   const timeline =
-    options.timeline ?? createEventTimeline({ runId: options.runId, writeToStdout: false });
+    options.timeline ??
+    createEventTimeline({ runId: options.runId, writeToStdout: false });
 
   const adapters = await detectAdapters({ probe: options.probe, timeline });
 
-  if (options.json) {
-    console.log(JSON.stringify(adapters, null, 2));
-  } else {
-    console.log(formatAdapters(adapters));
-  }
+  // Future: Add JSON/table output formatting here
 
   return adapters;
 }

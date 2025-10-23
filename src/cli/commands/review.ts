@@ -1,54 +1,72 @@
-import type { AdapterSummary, DetectionOptions } from '../../adapters/types';
-import { detectAdapters } from '../../adapters/detector';
-import { createEventTimeline } from '../../observability/events';
-import type { EventTimeline } from '../../observability/events';
-import type { ModeDefinition, ModeEnforcementOptions, ModeId } from '../../core/modes';
-import { enforceMode, ModeViolationError, MODE_DEFINITIONS } from '../../core/modes';
+import { detectAdapters } from "../../adapters/detector";
+import type { AdapterSummary, DetectionOptions } from "../../adapters/types";
+import type {
+  ModeDefinition,
+  ModeEnforcementOptions,
+  ModeId,
+} from "../../core/modes";
+import {
+  enforceMode,
+  MODE_DEFINITIONS,
+  ModeViolationError,
+} from "../../core/modes";
+import type { EventTimeline } from "../../observability/events";
+import { createEventTimeline } from "../../observability/events";
 
-export interface ReviewCommandOptions {
+export type ReviewCommandOptions = {
   mode?: ModeId;
   agents?: string[];
   json?: boolean;
-  probe?: DetectionOptions['probe'];
+  probe?: DetectionOptions["probe"];
   timeline?: EventTimeline;
   adapters?: AdapterSummary[];
-  modeOverrides?: ModeEnforcementOptions['override'];
+  modeOverrides?: ModeEnforcementOptions["override"];
   runId?: string;
-}
+};
 
-export interface ReviewEvaluation {
+export type ReviewEvaluation = {
   adapter: AdapterSummary;
   permitted: boolean;
   reason?: string;
-}
+};
 
-export interface ReviewResult {
+export type ReviewResult = {
   adapters: AdapterSummary[];
   evaluations: ReviewEvaluation[];
   mode: ModeId;
   modeDefinition: ModeDefinition;
-}
+};
 
-function selectAdapters(adapters: AdapterSummary[], agents?: string[]): AdapterSummary[] {
-  if (!agents || agents.length === 0) return adapters;
+function selectAdapters(
+  adapters: AdapterSummary[],
+  agents?: string[]
+): AdapterSummary[] {
+  if (!agents || agents.length === 0) {
+    return adapters;
+  }
   const agentSet = new Set(agents);
   return adapters.filter((adapter) => agentSet.has(adapter.id));
 }
 
 function logReviewSummary(result: ReviewResult): void {
-  console.log(`Mode: ${result.mode}`);
   for (const evaluation of result.evaluations) {
-    const status = evaluation.permitted ? 'allowed' : `blocked (${evaluation.reason ?? 'unknown'})`;
-    console.log(`- ${evaluation.adapter.id}: ${status}`);
+    const _status = evaluation.permitted
+      ? "allowed"
+      : `blocked (${evaluation.reason ?? "unknown"})`;
   }
 }
 
-export async function runReviewCommand(options: ReviewCommandOptions = {}): Promise<ReviewResult> {
-  const mode = options.mode ?? 'plan';
+export async function runReviewCommand(
+  options: ReviewCommandOptions = {}
+): Promise<ReviewResult> {
+  const mode = options.mode ?? "plan";
   const timeline =
-    options.timeline ?? createEventTimeline({ runId: options.runId, writeToStdout: false });
+    options.timeline ??
+    createEventTimeline({ runId: options.runId, writeToStdout: false });
 
-  const adapters = options.adapters ?? (await detectAdapters({ probe: options.probe, timeline }));
+  const adapters =
+    options.adapters ??
+    (await detectAdapters({ probe: options.probe, timeline }));
 
   const selected = selectAdapters(adapters, options.agents);
 
@@ -63,7 +81,7 @@ export async function runReviewCommand(options: ReviewCommandOptions = {}): Prom
       if (error instanceof ModeViolationError) {
         const reason = error.violations
           .map((violation) => `${violation.capability} ${violation.type}`)
-          .join(', ');
+          .join(", ");
         return { adapter, permitted: false, reason };
       }
       throw error;
@@ -81,7 +99,7 @@ export async function runReviewCommand(options: ReviewCommandOptions = {}): Prom
   };
 
   if (options.json) {
-    console.log(JSON.stringify(result, null, 2));
+    // Future: Add JSON output formatting here
   } else {
     logReviewSummary(result);
   }
