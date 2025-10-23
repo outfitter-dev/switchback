@@ -6,9 +6,9 @@
   "scripts": {
     "build": "bun build index.ts --target bun --outdir dist",
     "dev": "bunx tsx watch index.ts",
-    "format": "bunx prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json}\"",
+    "format": "bunx ultracite@latest fix",
     "format:md": "bun run lint:md -- --fix",
-    "lint": "bunx prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json}\"",
+    "lint": "bunx ultracite@latest check",
     "lint:md": "bunx markdownlint-cli2 .",
     "typecheck": "bunx tsc --noEmit",
     "test": "bunx vitest run",

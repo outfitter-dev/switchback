@@ -14,11 +14,7 @@
     "MD043": false,
     "MD046": { "style": "fenced" }
   },
-  "globs": [
-    "README.md",
-    "AGENTS.md",
-    ".agents/rules/**/*.md"
-  ],
+  "globs": ["README.md", "AGENTS.md", ".agents/rules/**/*.md"],
   "ignores": [
     "**/node_modules",
     "**/.git",
