@@ -221,11 +221,13 @@ async function detectAdapter(
   } satisfies AdapterSummary;
 
   const providerSpec = await loadAdapterSpec(spec.id, fallbackVersion);
-  const summary = providerSpec ? applySpecToSummary(baseSummary, providerSpec) : baseSummary;
+  const summary = providerSpec
+    ? applySpecToSummary(baseSummary, providerSpec)
+    : baseSummary;
 
   if (timeline) {
     await timeline.emit({
-      type: 'adapterCompleted',
+      type: "adapterCompleted",
       adapterId: summary.id,
       intent: undefined,
       success: true,

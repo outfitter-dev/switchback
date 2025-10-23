@@ -1,7 +1,7 @@
-import { appendFile, mkdir } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { appendFile, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 
-import { z } from 'zod';
+import { z } from "zod";
 
 const BaseEventSchema = z.object({
   type: z.string(),
@@ -10,11 +10,11 @@ const BaseEventSchema = z.object({
 });
 
 const DetectionStartedEventSchema = BaseEventSchema.extend({
-  type: z.literal('detectionStarted'),
+  type: z.literal("detectionStarted"),
 });
 
 const DetectionCompletedEventSchema = BaseEventSchema.extend({
-  type: z.literal('detectionCompleted'),
+  type: z.literal("detectionCompleted"),
   adapters: z.array(
     z.object({
       id: z.string(),
@@ -25,13 +25,13 @@ const DetectionCompletedEventSchema = BaseEventSchema.extend({
 });
 
 const AdapterStartedEventSchema = BaseEventSchema.extend({
-  type: z.literal('adapterStarted'),
+  type: z.literal("adapterStarted"),
   adapterId: z.string(),
   intent: z.string().optional(),
 });
 
 const AdapterCompletedEventSchema = BaseEventSchema.extend({
-  type: z.literal('adapterCompleted'),
+  type: z.literal("adapterCompleted"),
   adapterId: z.string(),
   intent: z.string().optional(),
   success: z.boolean(),
@@ -40,18 +40,18 @@ const AdapterCompletedEventSchema = BaseEventSchema.extend({
 });
 
 const ReducerCompletedEventSchema = BaseEventSchema.extend({
-  type: z.literal('reducerCompleted'),
+  type: z.literal("reducerCompleted"),
   reducerId: z.string(),
   strategy: z.string(),
   summary: z.record(z.string(), z.unknown()).optional(),
 });
 
 const RunFailedEventSchema = BaseEventSchema.extend({
-  type: z.literal('runFailed'),
+  type: z.literal("runFailed"),
   error: z.string(),
 });
 
-export const EventSchema = z.discriminatedUnion('type', [
+export const EventSchema = z.discriminatedUnion("type", [
   DetectionStartedEventSchema,
   DetectionCompletedEventSchema,
   AdapterStartedEventSchema,
@@ -64,18 +64,20 @@ export type SwitchbackEvent = z.infer<typeof EventSchema>;
 
 export type EventListener = (event: SwitchbackEvent) => void | Promise<void>;
 
-export interface EventTimelineConfig {
+export type EventTimelineConfig = {
   runId?: string;
   writeToStdout?: boolean;
   ndjsonPath?: string;
   sqliteWriter?: (event: SwitchbackEvent) => Promise<void> | void;
-}
+};
 
-export interface EventTimeline {
-  emit(event: SwitchbackEvent | Omit<SwitchbackEvent, 'timestamp'>): Promise<void>;
+export type EventTimeline = {
+  emit(
+    event: SwitchbackEvent | Omit<SwitchbackEvent, "timestamp">
+  ): Promise<void>;
   subscribe(listener: EventListener): () => void;
   getEvents(): SwitchbackEvent[];
-}
+};
 
 async function ensureDirectory(path: string): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -83,32 +85,41 @@ async function ensureDirectory(path: string): Promise<void> {
 
 async function appendNdjson(path: string, payload: unknown): Promise<void> {
   await ensureDirectory(path);
-  await appendFile(path, `${JSON.stringify(payload)}\n`, { encoding: 'utf8' });
+  await appendFile(path, `${JSON.stringify(payload)}\n`, { encoding: "utf8" });
 }
 
 function normalizeEvent(
-  event: SwitchbackEvent | Omit<SwitchbackEvent, 'timestamp'>,
+  event: SwitchbackEvent | Omit<SwitchbackEvent, "timestamp">,
   runId?: string
 ): SwitchbackEvent {
   const withTimestamp = {
     ...event,
-    timestamp: 'timestamp' in event && event.timestamp !== undefined ? event.timestamp : Date.now(),
+    timestamp:
+      "timestamp" in event && event.timestamp !== undefined
+        ? event.timestamp
+        : Date.now(),
     runId: event.runId ?? runId,
   };
   return EventSchema.parse(withTimestamp);
 }
 
-export function createEventTimeline(config: EventTimelineConfig = {}): EventTimeline {
+export function createEventTimeline(
+  config: EventTimelineConfig = {}
+): EventTimeline {
   const listeners = new Set<EventListener>();
   const events: SwitchbackEvent[] = [];
 
   async function emit(
-    rawEvent: SwitchbackEvent | Omit<SwitchbackEvent, 'timestamp'>
+    rawEvent: SwitchbackEvent | Omit<SwitchbackEvent, "timestamp">
   ): Promise<void> {
     const event = normalizeEvent(rawEvent, config.runId);
     events.push(event);
 
-    if (config.writeToStdout && typeof process !== 'undefined' && process.stdout) {
+    if (
+      config.writeToStdout &&
+      typeof process !== "undefined" &&
+      process.stdout
+    ) {
       process.stdout.write(`${JSON.stringify(event)}\n`);
     }
 
