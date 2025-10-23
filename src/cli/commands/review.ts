@@ -1,46 +1,31 @@
-import { detectAdapters } from "../../adapters/detector";
-import type { AdapterSummary, DetectionOptions } from "../../adapters/types";
-import type {
-  ModeDefinition,
-  ModeEnforcementOptions,
-  ModeId,
-} from "../../core/modes";
-import {
-  enforceMode,
-  MODE_DEFINITIONS,
-  ModeViolationError,
-} from "../../core/modes";
-import type { EventTimeline } from "../../observability/events";
-import { createEventTimeline } from "../../observability/events";
-import type {
-  EvaluationRecord,
-  ReducerId,
-  ReducerResult,
-} from "../../reducers";
-import { runReducer } from "../../reducers";
-import { confirm } from "../utils/confirm";
-import {
-  requiresDangerConfirmation,
-  toCanonicalMode,
-  toDisplayMode,
-} from "../utils/modes";
+import type { AdapterSummary, DetectionOptions } from '../../adapters/types';
+import { detectAdapters } from '../../adapters/detector';
+import { createEventTimeline } from '../../observability/events';
+import type { EventTimeline } from '../../observability/events';
+import type { ModeDefinition, ModeEnforcementOptions, ModeId } from '../../core/modes';
+import { enforceMode, ModeViolationError, MODE_DEFINITIONS } from '../../core/modes';
+import type { EvaluationRecord, ReducerId, ReducerResult } from '../../reducers';
+import { runReducer } from '../../reducers';
+import { toDisplayAdapterId } from '../utils/adapters';
+import { toCanonicalMode, toDisplayMode, requiresDangerConfirmation } from '../utils/modes';
+import { confirm } from '../utils/confirm';
 
-export type ReviewCommandOptions = {
-  mode?: ModeId | "edit";
+export interface ReviewCommandOptions {
+  mode?: ModeId | 'edit';
   agents?: string[];
   json?: boolean;
-  probe?: DetectionOptions["probe"];
+  probe?: DetectionOptions['probe'];
   timeline?: EventTimeline;
   adapters?: AdapterSummary[];
-  modeOverrides?: ModeEnforcementOptions["override"];
+  modeOverrides?: ModeEnforcementOptions['override'];
   reduce?: ReducerId;
   reports?: ReducerId[];
   runId?: string;
-};
+}
 
 export type ReviewEvaluation = EvaluationRecord;
 
-export type ReviewResult = {
+export interface ReviewResult {
   adapters: AdapterSummary[];
   evaluations: ReviewEvaluation[];
   mode: ModeId;
@@ -48,61 +33,49 @@ export type ReviewResult = {
   modeDefinition: ModeDefinition;
   reducerResult?: ReducerResult;
   reducerResults?: ReducerResult[];
-};
+}
 
-function selectAdapters(
-  adapters: AdapterSummary[],
-  agents?: string[]
-): AdapterSummary[] {
-  if (!agents || agents.length === 0) {
-    return adapters;
-  }
+function selectAdapters(adapters: AdapterSummary[], agents?: string[]): AdapterSummary[] {
+  if (!agents || agents.length === 0) return adapters;
   const agentSet = new Set(agents);
   return adapters.filter((adapter) => agentSet.has(adapter.id));
 }
 
 function logReviewSummary(result: ReviewResult): void {
+  console.log(`Mode: ${result.modeDisplay}`);
   for (const evaluation of result.evaluations) {
-    const _status = evaluation.permitted
-      ? "allowed"
-      : `blocked (${evaluation.reason ?? "unknown"})`;
+    const status = evaluation.permitted ? 'allowed' : `blocked (${evaluation.reason ?? 'unknown'})`;
+    console.log(`- ${toDisplayAdapterId(evaluation.adapter.id)}: ${status}`);
   }
   if (result.reducerResult) {
+    console.log(`Reducer (${result.reducerResult.reducerId}): ${result.reducerResult.summary}`);
   }
   if (result.reducerResults && result.reducerResults.length > 1) {
-    for (const _report of result.reducerResults) {
+    for (const report of result.reducerResults) {
+      console.log(`Report (${report.reducerId}): ${report.summary}`);
     }
   }
 }
 
-export async function runReviewCommand(
-  options: ReviewCommandOptions = {}
-): Promise<ReviewResult> {
-  const mode = toCanonicalMode(options.mode ?? "plan") ?? "plan";
+export async function runReviewCommand(options: ReviewCommandOptions = {}): Promise<ReviewResult> {
+  const mode = toCanonicalMode(options.mode ?? 'plan') ?? 'plan';
 
   // Require confirmation for apply mode unless explicitly bypassed
-  if (
-    requiresDangerConfirmation(mode) &&
-    typeof process !== "undefined" &&
-    process.stdin?.isTTY
-  ) {
+  if (requiresDangerConfirmation(mode) && typeof process !== 'undefined' && process.stdin?.isTTY) {
     const confirmed = await confirm(
-      "WARNING: Edit mode will allow agents to write files and execute commands. Continue?",
+      'WARNING: Edit mode will allow agents to write files and execute commands. Continue?',
       false
     );
 
     if (!confirmed) {
-      throw new Error("Apply mode cancelled by user");
+      throw new Error('Apply mode cancelled by user');
     }
   }
 
   const timeline =
-    options.timeline ??
-    createEventTimeline({ runId: options.runId, writeToStdout: false });
+    options.timeline ?? createEventTimeline({ runId: options.runId, writeToStdout: false });
 
-  const adapters =
-    options.adapters ??
-    (await detectAdapters({ probe: options.probe, timeline }));
+  const adapters = options.adapters ?? (await detectAdapters({ probe: options.probe, timeline }));
 
   const selected = selectAdapters(adapters, options.agents);
 
@@ -117,7 +90,7 @@ export async function runReviewCommand(
       if (error instanceof ModeViolationError) {
         const reason = error.violations
           .map((violation) => `${violation.capability} ${violation.type}`)
-          .join(", ");
+          .join(', ');
         return { adapter, permitted: false, reason };
       }
       throw error;
@@ -148,7 +121,7 @@ export async function runReviewCommand(
         reducerResults.push(reportResult);
         const durationMs = Date.now() - startTime;
         await timeline.emit({
-          type: "reducerCompleted",
+          type: 'reducerCompleted',
           reducerId: reportId,
           durationMs,
           result: reportResult,
@@ -156,7 +129,7 @@ export async function runReviewCommand(
       } catch (error) {
         const durationMs = Date.now() - startTime;
         await timeline.emit({
-          type: "reducerFailed",
+          type: 'reducerFailed',
           reducerId: reportId,
           error: error instanceof Error ? error.message : String(error),
           durationMs,
@@ -171,6 +144,7 @@ export async function runReviewCommand(
   }
 
   if (options.json) {
+    console.log(JSON.stringify(result, null, 2));
   } else {
     logReviewSummary(result);
   }

@@ -24,7 +24,8 @@ export function toCanonicalAdapterId(id: string): string {
 
 export function canonicalizeAdapterIds(ids?: string[] | null): string[] | undefined {
   if (!ids || ids.length === 0) return undefined;
-  const mapped = ids
+  const tokens = ids.flatMap((value) => value.split(','));
+  const mapped = tokens
     .map((id) => toCanonicalAdapterId(id.trim().toLowerCase()))
     .filter((id) => id.length > 0);
   if (mapped.length === 0) return undefined;

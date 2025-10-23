@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { PresetDefinition, ResolvedPreset } from './types';
 import { defaultPresets } from './defaults';
 import { canonicalizeAdapterIds } from '../utils/adapters';
+import { toCanonicalMode } from '../utils/modes';
 
 interface LoadOptions {
   cwd?: string;
@@ -34,7 +35,7 @@ function coercePreset(id: string, definition: PresetDefinition | null | undefine
 
   const name = preset.name ?? id;
   const prompt = preset.prompt ?? '{instruction}';
-  const mode = preset.mode ?? 'plan';
+  const mode = toCanonicalMode(preset.mode ?? 'plan') ?? 'plan';
   const agents = canonicalizeAdapterIds(preset.agents)?.map((id) => id) ?? [];
   const reports = preset.reports ?? [];
 

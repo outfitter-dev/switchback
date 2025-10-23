@@ -7,6 +7,7 @@ import type { ModeId } from '../../core/modes';
 import { loadPreset } from '../presets';
 import type { ResolvedPreset } from '../presets';
 import { canonicalizeAdapterIds, displayAdapterIds, toDisplayAdapterId } from '../utils/adapters';
+import { toDisplayMode } from '../utils/modes';
 
 interface ExecCommandOptions {
   presetId: string;
@@ -119,7 +120,7 @@ export async function runExecCommand(options: ExecCommandOptions): Promise<ExecC
   }
   console.log('');
 
-  console.log(`${chalk.bold('Mode:')} ${mode}`);
+  console.log(`${chalk.bold('Mode:')} ${toDisplayMode(mode)}`);
   console.log(
     `${chalk.bold('Agents:')} ${
       allowedAgents.length > 0 ? allowedAgents.join(', ') : chalk.dim('none available')
