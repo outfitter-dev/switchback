@@ -113,21 +113,25 @@ describe("adapter detection", () => {
 
   it("parses complex version formats", async () => {
     const customProbe: SystemProbe = {
-      async which(command: string) {
+      which(command: string) {
         if (command === "amp") {
-          return "/usr/local/bin/amp";
+          return Promise.resolve("/usr/local/bin/amp");
         }
-        return null;
+        return Promise.resolve(null);
       },
-      async run(command: string[]) {
+      run(command: string[]) {
         if (command.join(" ") === "amp --version") {
-          return {
+          return Promise.resolve({
             exitCode: 0,
             stdout: "0.0.1761163277-g8eb493 (released 2025-10-22T20:07:05Z)",
             stderr: "",
-          };
+          });
         }
-        return { exitCode: 127, stdout: "", stderr: "command not found" };
+        return Promise.resolve({
+          exitCode: 127,
+          stdout: "",
+          stderr: "command not found",
+        });
       },
     };
 

@@ -79,7 +79,8 @@ const adapterSpecs: AdapterSpec[] = [
     id: "factory-droid",
     name: "Factory Droid",
     binary: "droid",
-    versionPattern: /^(?:factory[-\s]?droid|droid)\s+(?<version>[0-9A-Za-z._-]+)/i,
+    versionPattern:
+      /^(?:factory[-\s]?droid|droid)\s+(?<version>[0-9A-Za-z._-]+)/i,
     defaultCapabilities: {
       jsonOutput: false,
       streaming: false,
@@ -137,6 +138,10 @@ const adapterSpecs: AdapterSpec[] = [
   },
 ];
 
+const FALLBACK_VERSION_PATTERN = /\d[\w.-]*/;
+const WHITESPACE_PATTERN = /\s+/;
+const DIGIT_PATTERN = /\d/;
+
 function parseVersion(output: string, pattern: RegExp): string | null {
   const trimmed = output.trim();
   if (!trimmed) {
@@ -146,20 +151,20 @@ function parseVersion(output: string, pattern: RegExp): string | null {
   const patternMatch = trimmed.match(pattern);
   const patternVersion =
     (patternMatch?.groups as { version?: string } | undefined)?.version ??
-    (patternMatch && patternMatch[1] ? patternMatch[1] : undefined);
+    (patternMatch?.[1] ? patternMatch[1] : undefined);
 
   if (patternVersion && patternVersion.trim().length > 0) {
     return patternVersion.trim();
   }
 
-  const fallbackMatch = trimmed.match(/\d[\w.\-]*/);
-  if (fallbackMatch && fallbackMatch[0]) {
+  const fallbackMatch = trimmed.match(FALLBACK_VERSION_PATTERN);
+  if (fallbackMatch?.[0]) {
     return fallbackMatch[0];
   }
 
   const tokenWithDigits = trimmed
-    .split(/\s+/)
-    .find((token) => /\d/.test(token));
+    .split(WHITESPACE_PATTERN)
+    .find((token) => DIGIT_PATTERN.test(token));
   return tokenWithDigits ?? null;
 }
 
