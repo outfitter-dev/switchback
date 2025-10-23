@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { AdapterSummary } from "../../src/adapters/types";
 import { runReviewCommand } from "../../src/cli/commands/review";
-import { listReducers } from "../../src/reducers";
 import { createEventTimeline } from "../../src/observability/events";
+import { listReducers } from "../../src/reducers";
 
 const baseAdapter: AdapterSummary = {
   id: "claude-code",

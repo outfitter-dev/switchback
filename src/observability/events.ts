@@ -47,7 +47,7 @@ const ReducerCompletedEventSchema = BaseEventSchema.extend({
 });
 
 const ReducerFailedEventSchema = BaseEventSchema.extend({
-  type: z.literal('reducerFailed'),
+  type: z.literal("reducerFailed"),
   reducerId: z.string(),
   error: z.string(),
   durationMs: z.number().optional(),

@@ -1,7 +1,18 @@
-import { consolidateReducer } from './consolidate';
-import { summaryReducer } from './summary';
-import type { Reducer, ReducerId, ReducerResult, ReducerContext } from './types';
-export type { ReducerId, ReducerResult, ReducerContext, EvaluationRecord } from './types';
+import { consolidateReducer } from "./consolidate";
+import { summaryReducer } from "./summary";
+import type {
+  Reducer,
+  ReducerContext,
+  ReducerId,
+  ReducerResult,
+} from "./types";
+
+export type {
+  EvaluationRecord,
+  ReducerContext,
+  ReducerId,
+  ReducerResult,
+} from "./types";
 
 const registry: Record<ReducerId, Reducer> = {
   consolidate: consolidateReducer,
@@ -16,12 +27,16 @@ export function getReducer(id: ReducerId): Reducer | undefined {
   return registry[id];
 }
 
-export async function runReducer(id: ReducerId, context: ReducerContext): Promise<ReducerResult> {
+export async function runReducer(
+  id: ReducerId,
+  context: ReducerContext
+): Promise<ReducerResult> {
   const reducer = getReducer(id);
   if (!reducer) {
     throw new Error(`Unknown reducer: ${id}`);
   }
-  return reducer(context);
+  return await reducer(context);
 }
 
-export { consolidateReducer, summaryReducer };
+export { consolidateReducer } from "./consolidate";
+export { summaryReducer } from "./summary";
